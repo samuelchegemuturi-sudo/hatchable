@@ -1,0 +1,321 @@
+:root {
+  /* Neumorphism: one warm base tone for background AND surfaces -- depth comes purely
+     from soft dual shadows (light + dark), never from color contrast or hard borders. */
+  --ef-bg: #ecdfce;
+  --ef-surface: #ecdfce;
+  --ef-surface-alt: #e3d3bd;
+  --ef-ink: #3d2e1f;
+  --ef-ink-soft: #71604c;
+  --ef-ink-faint: #a08e76;
+  --ef-border: rgba(61, 46, 31, 0.08);
+
+  --ef-shadow-light: #ffffff;
+  --ef-shadow-dark: #c7ab89;
+
+  --ef-orange-50: #fdead9;
+  --ef-orange-500: #ea580c;
+  --ef-orange-600: #c2410c;
+
+  --ef-amber-500: #d97706;
+  --ef-amber-50: #fef3c7;
+  --ef-amber-600: #b45309;
+
+  --ef-emerald-500: #15803d;
+  --ef-emerald-50: #dcfce7;
+
+  --ef-rose-500: #b91c1c;
+  --ef-rose-50: #fde2e1;
+
+  --ef-radius-sm: 12px;
+  --ef-radius: 18px;
+  --ef-radius-lg: 26px;
+
+  --ef-shadow-raised: 8px 8px 16px var(--ef-shadow-dark), -8px -8px 16px var(--ef-shadow-light);
+  --ef-shadow-raised-sm: 4px 4px 8px var(--ef-shadow-dark), -4px -4px 8px var(--ef-shadow-light);
+  --ef-shadow-inset: inset 4px 4px 8px var(--ef-shadow-dark), inset -4px -4px 8px var(--ef-shadow-light);
+  --ef-shadow-inset-sm: inset 2px 2px 5px var(--ef-shadow-dark), inset -2px -2px 5px var(--ef-shadow-light);
+  --ef-shadow: var(--ef-shadow-raised); /* legacy alias used by a couple of pages */
+
+  --ef-font-display: "Space Grotesk", "IBM Plex Sans", sans-serif;
+  --ef-font-body: "IBM Plex Sans", -apple-system, sans-serif;
+  --ef-font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--ef-bg);
+  color: var(--ef-ink);
+  font-family: var(--ef-font-body);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+h1, h2, h3, .ef-display {
+  font-family: var(--ef-font-display);
+  letter-spacing: -0.01em;
+  font-weight: 600;
+}
+
+.ef-mono { font-family: var(--ef-font-mono); font-variant-numeric: tabular-nums; }
+
+a { color: var(--ef-orange-600); }
+
+.ef-shell { display: flex; min-height: 100vh; }
+
+.ef-sidebar {
+  width: 240px;
+  flex-shrink: 0;
+  background: var(--ef-bg);
+  box-shadow: var(--ef-shadow-raised);
+  border-radius: 0 26px 26px 0;
+  color: var(--ef-ink);
+  padding: 22px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  z-index: 1;
+}
+.ef-sidebar .ef-brand {
+  font-family: var(--ef-font-display);
+  font-weight: 700;
+  font-size: 18px;
+  color: var(--ef-ink);
+  padding: 6px 10px 22px;
+}
+.ef-sidebar .ef-brand span { color: var(--ef-orange-500); }
+.ef-nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 14px; border-radius: var(--ef-radius-sm);
+  color: var(--ef-ink-soft); text-decoration: none; cursor: pointer;
+  font-size: 14px; font-weight: 500; border: none; background: transparent; width: 100%; text-align: left;
+  transition: box-shadow 0.12s ease, color 0.12s ease;
+}
+.ef-nav-item:hover { box-shadow: var(--ef-shadow-raised-sm); color: var(--ef-ink); }
+.ef-nav-item.active { box-shadow: var(--ef-shadow-inset-sm); color: var(--ef-orange-600); font-weight: 700; }
+.ef-nav-section { margin-top: 16px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ef-ink-faint); padding: 0 12px 4px; }
+
+.ef-main { flex: 1; min-width: 0; }
+.ef-topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 28px; background: var(--ef-bg); box-shadow: 0 6px 14px -10px var(--ef-shadow-dark);
+}
+.ef-content { padding: 28px; max-width: 1200px; }
+
+.ef-card {
+  background: var(--ef-bg); border: none;
+  border-radius: var(--ef-radius-lg); padding: 22px; box-shadow: var(--ef-shadow-raised);
+}
+.ef-card + .ef-card { margin-top: 16px; }
+
+.ef-grid { display: grid; gap: 16px; }
+.ef-grid-3 { grid-template-columns: repeat(3, 1fr); }
+.ef-grid-2 { grid-template-columns: repeat(2, 1fr); }
+@media (max-width: 800px) { .ef-grid-3, .ef-grid-2 { grid-template-columns: 1fr; } }
+
+.ef-stat-label { font-size: 12px; color: var(--ef-ink-faint); text-transform: uppercase; letter-spacing: 0.04em; }
+.ef-stat-value { font-family: var(--ef-font-display); font-size: 28px; font-weight: 700; margin-top: 4px; }
+
+.ef-btn {
+  display: inline-flex; align-items: center; gap: 6px; justify-content: center;
+  padding: 10px 18px; border-radius: var(--ef-radius-sm); border: none;
+  font-weight: 600; font-size: 14px; cursor: pointer; font-family: var(--ef-font-body);
+  background: var(--ef-bg); color: var(--ef-ink); box-shadow: var(--ef-shadow-raised-sm);
+  transition: box-shadow 0.08s ease, transform 0.05s ease;
+}
+.ef-btn:active { box-shadow: var(--ef-shadow-inset-sm); transform: scale(0.99); }
+.ef-btn-primary { background: var(--ef-orange-500); color: #fff; box-shadow: 6px 6px 14px var(--ef-shadow-dark), -6px -6px 14px var(--ef-shadow-light); }
+.ef-btn-primary:hover { background: var(--ef-orange-600); }
+.ef-btn-primary:active { box-shadow: inset 4px 4px 10px rgba(0,0,0,0.28), inset -3px -3px 8px rgba(255,255,255,0.12); }
+.ef-btn-gold { background: var(--ef-amber-500); color: #fff; box-shadow: 6px 6px 14px var(--ef-shadow-dark), -6px -6px 14px var(--ef-shadow-light); }
+.ef-btn-gold:hover { background: var(--ef-amber-600); }
+.ef-btn-outline { background: var(--ef-bg); color: var(--ef-ink); }
+.ef-btn-danger { background: var(--ef-rose-50); color: var(--ef-rose-500); box-shadow: var(--ef-shadow-raised-sm); }
+.ef-btn[disabled] { opacity: 0.5; cursor: not-allowed; box-shadow: var(--ef-shadow-raised-sm) !important; }
+
+.ef-input, .ef-select, .ef-textarea {
+  width: 100%; padding: 10px 14px; border: none; border-radius: var(--ef-radius-sm);
+  font-family: var(--ef-font-body); font-size: 14px; background: var(--ef-bg); color: var(--ef-ink);
+  box-shadow: var(--ef-shadow-inset-sm);
+}
+.ef-input:focus, .ef-select:focus, .ef-textarea:focus { outline: 2px solid var(--ef-orange-500); outline-offset: 2px; }
+.ef-label { font-size: 13px; font-weight: 600; color: var(--ef-ink-soft); display: block; margin-bottom: 5px; }
+.ef-field { margin-bottom: 14px; }
+
+.ef-badge {
+  display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 99px;
+  font-size: 12px; font-weight: 600;
+}
+.ef-badge-gold { background: var(--ef-amber-50); color: var(--ef-amber-600); }
+.ef-badge-emerald { background: var(--ef-emerald-50); color: var(--ef-emerald-500); }
+.ef-badge-rose { background: var(--ef-rose-50); color: var(--ef-rose-500); }
+.ef-badge-neutral { background: var(--ef-surface-alt); color: var(--ef-ink-soft); }
+
+table.ef-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.ef-table th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: 0.03em; color: var(--ef-ink-faint); padding: 8px 10px; border-bottom: 1px solid var(--ef-border); }
+.ef-table td { padding: 10px; border-bottom: 1px solid var(--ef-border); }
+.ef-table tr:last-child td { border-bottom: none; }
+
+.ef-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--ef-border); margin-bottom: 20px; flex-wrap: wrap; }
+.ef-tab { padding: 9px 14px; font-size: 14px; font-weight: 600; color: var(--ef-ink-faint); cursor: pointer; border-bottom: 2px solid transparent; }
+.ef-tab.active { color: var(--ef-orange-600); border-color: var(--ef-orange-500); }
+
+.ef-empty { text-align: center; padding: 40px 20px; color: var(--ef-ink-faint); }
+.ef-modal-backdrop { position: fixed; inset: 0; background: rgba(61, 46, 31, 0.38); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 20px; }
+.ef-modal { background: var(--ef-bg); border-radius: var(--ef-radius-lg); box-shadow: var(--ef-shadow-raised); padding: 26px; width: 100%; max-width: 440px; max-height: 90vh; overflow-y: auto; }
+.ef-error { background: var(--ef-rose-50); color: var(--ef-rose-500); padding: 10px 14px; border-radius: var(--ef-radius-sm); font-size: 14px; margin-bottom: 14px; }
+.ef-success { background: var(--ef-emerald-50); color: var(--ef-emerald-500); padding: 10px 14px; border-radius: var(--ef-radius-sm); font-size: 14px; margin-bottom: 14px; }
+
+/* ============================================================
+   Theme switcher control (same markup in every theme)
+   ============================================================ */
+.ef-theme-switch {
+  width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 17px; background: var(--ef-bg);
+  box-shadow: var(--ef-shadow-raised-sm); transition: box-shadow 0.15s ease, background 0.2s ease;
+}
+.ef-theme-switch:active { box-shadow: var(--ef-shadow-inset-sm); }
+
+/* ============================================================
+   Liquid Glass theme -- opt-in via [data-theme="glass"] on <html>.
+   Translucent frosted panels floating over a soft color-wash
+   backdrop; depth comes from blur + a bright top edge highlight
+   instead of neumorphism's dual-shadow "pressed material" look.
+   Same brand orange carries over so it still reads as one product.
+   ============================================================ */
+[data-theme="glass"] {
+  --ef-bg: #eef1f7;
+  --ef-surface: rgba(255, 255, 255, 0.5);
+  --ef-surface-alt: rgba(255, 255, 255, 0.32);
+  --ef-ink: #1c1c1e;
+  --ef-ink-soft: #4b4b52;
+  --ef-ink-faint: #85858c;
+  --ef-border: rgba(255, 255, 255, 0.65);
+
+  --ef-orange-50: rgba(255, 140, 50, 0.16);
+  --ef-orange-500: #ff8a3d;
+  --ef-orange-600: #e96f1f;
+
+  --ef-amber-500: #e0a020;
+  --ef-amber-50: rgba(224, 160, 32, 0.16);
+  --ef-amber-600: #b9820f;
+
+  --ef-emerald-500: #1f9d6a;
+  --ef-emerald-50: rgba(31, 157, 106, 0.15);
+
+  --ef-rose-500: #e0455c;
+  --ef-rose-50: rgba(224, 69, 92, 0.14);
+
+  --ef-radius-sm: 14px;
+  --ef-radius: 20px;
+  --ef-radius-lg: 26px;
+
+  --ef-glass-blur: blur(22px) saturate(180%);
+  --ef-glass-border: 1px solid rgba(255, 255, 255, 0.6);
+  --ef-glass-shadow: 0 8px 32px rgba(30, 41, 59, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  --ef-glass-shadow-sm: 0 3px 12px rgba(30, 41, 59, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+
+  --ef-font-display: -apple-system, "SF Pro Display", "Space Grotesk", "IBM Plex Sans", sans-serif;
+  --ef-font-body: -apple-system, "SF Pro Text", "IBM Plex Sans", sans-serif;
+}
+
+[data-theme="glass"] body {
+  background:
+    radial-gradient(circle at 12% 18%, rgba(255, 138, 61, 0.38), transparent 42%),
+    radial-gradient(circle at 88% 12%, rgba(90, 130, 255, 0.30), transparent 46%),
+    radial-gradient(circle at 25% 92%, rgba(190, 110, 255, 0.24), transparent 48%),
+    radial-gradient(circle at 92% 85%, rgba(40, 200, 170, 0.22), transparent 46%),
+    linear-gradient(180deg, #eef1f7, #e6eaf4);
+  background-attachment: fixed;
+}
+
+[data-theme="glass"] .ef-sidebar,
+[data-theme="glass"] .ef-topbar,
+[data-theme="glass"] .ef-card,
+[data-theme="glass"] .ef-modal,
+[data-theme="glass"] .ef-login-card,
+[data-theme="glass"] .ef-hero {
+  background: var(--ef-surface);
+  backdrop-filter: var(--ef-glass-blur);
+  -webkit-backdrop-filter: var(--ef-glass-blur);
+  border: var(--ef-glass-border);
+  box-shadow: var(--ef-glass-shadow);
+}
+[data-theme="glass"] .ef-sidebar { border-radius: 0 24px 24px 0; border-left: none; }
+[data-theme="glass"] .ef-topbar { border-left: none; border-top: none; border-right: none; box-shadow: none; border-bottom: var(--ef-glass-border); }
+
+[data-theme="glass"] .ef-nav-item:hover { background: rgba(255, 255, 255, 0.4); box-shadow: none; backdrop-filter: blur(8px); }
+[data-theme="glass"] .ef-nav-item.active {
+  background: rgba(255, 255, 255, 0.55); box-shadow: var(--ef-glass-shadow-sm);
+  backdrop-filter: blur(10px); color: var(--ef-orange-600);
+}
+
+[data-theme="glass"] .ef-btn {
+  background: rgba(255, 255, 255, 0.45); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.6); border-radius: 999px; box-shadow: var(--ef-glass-shadow-sm);
+}
+[data-theme="glass"] .ef-btn:active { box-shadow: inset 0 2px 6px rgba(30, 41, 59, 0.18); transform: scale(0.98); }
+[data-theme="glass"] .ef-btn-primary {
+  background: linear-gradient(135deg, var(--ef-orange-500), var(--ef-orange-600));
+  border: 1px solid rgba(255, 255, 255, 0.45); color: #fff;
+}
+[data-theme="glass"] .ef-btn-gold { background: linear-gradient(135deg, var(--ef-amber-500), var(--ef-amber-600)); border: 1px solid rgba(255, 255, 255, 0.45); color: #fff; }
+[data-theme="glass"] .ef-btn-outline { background: rgba(255, 255, 255, 0.35); }
+[data-theme="glass"] .ef-btn-danger { background: rgba(224, 69, 92, 0.18); border: 1px solid rgba(224, 69, 92, 0.3); box-shadow: none; }
+
+[data-theme="glass"] .ef-input, [data-theme="glass"] .ef-select, [data-theme="glass"] .ef-textarea {
+  background: rgba(255, 255, 255, 0.4); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.55); border-radius: var(--ef-radius-sm);
+  box-shadow: inset 0 1px 3px rgba(30, 41, 59, 0.06);
+}
+[data-theme="glass"] .ef-input:focus, [data-theme="glass"] .ef-select:focus, [data-theme="glass"] .ef-textarea:focus {
+  outline: 2px solid var(--ef-orange-500); outline-offset: 1px;
+}
+
+[data-theme="glass"] .ef-badge { backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, 0.4); }
+[data-theme="glass"] .ef-badge-neutral { background: rgba(255, 255, 255, 0.4); }
+
+[data-theme="glass"] .ef-table th { border-bottom: 1px solid rgba(255, 255, 255, 0.5); }
+[data-theme="glass"] .ef-table td { border-bottom: 1px solid rgba(255, 255, 255, 0.35); }
+
+[data-theme="glass"] .ef-modal-backdrop { background: rgba(20, 24, 38, 0.35); backdrop-filter: blur(4px); }
+
+[data-theme="glass"] .ef-theme-switch {
+  background: rgba(255, 255, 255, 0.45); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.6); box-shadow: var(--ef-glass-shadow-sm);
+}
+
+/* ============================================================
+   Window manager (desktop-OS style floating windows)
+   ============================================================ */
+.ef-desktop { position: relative; min-height: calc(100vh - 71px); padding: 24px 28px 60px; }
+.ef-toast { position: fixed; top: 84px; right: 32px; z-index: 9998; max-width: 360px; }
+
+.ef-window {
+  position: absolute; display: flex; flex-direction: column;
+  background: var(--ef-bg); border-radius: var(--ef-radius-lg); box-shadow: var(--ef-shadow-raised);
+  overflow: hidden; min-width: 320px; min-height: 220px;
+}
+.ef-window-titlebar {
+  display: flex; align-items: center; gap: 12px; padding: 11px 16px;
+  cursor: move; -webkit-user-select: none; user-select: none;
+  font-weight: 600; font-size: 13px; color: var(--ef-ink-soft);
+  background: var(--ef-surface-alt); border-bottom: 1px solid var(--ef-border); flex-shrink: 0;
+}
+.ef-window-controls { display: flex; gap: 8px; }
+.ef-dot { width: 12px; height: 12px; border-radius: 50%; border: none; cursor: pointer; padding: 0; flex-shrink: 0; }
+.ef-dot-red { background: #ff5f57; } .ef-dot-yellow { background: #febc2e; } .ef-dot-green { background: #28c840; }
+.ef-window-body { flex: 1; overflow: auto; padding: 22px; }
+.ef-window-resize { position: absolute; right: 0; bottom: 0; width: 20px; height: 20px; cursor: nwse-resize; }
+.ef-window-resize::after {
+  content: ''; position: absolute; right: 5px; bottom: 5px; width: 8px; height: 8px;
+  border-right: 2px solid var(--ef-ink-faint); border-bottom: 2px solid var(--ef-ink-faint); opacity: 0.45;
+}
+[data-theme="glass"] .ef-window {
+  background: var(--ef-surface); backdrop-filter: var(--ef-glass-blur); -webkit-backdrop-filter: var(--ef-glass-blur);
+  border: var(--ef-glass-border); box-shadow: var(--ef-glass-shadow);
+}
+[data-theme="glass"] .ef-window-titlebar { background: rgba(255, 255, 255, 0.25); border-bottom: 1px solid rgba(255, 255, 255, 0.4); }
+.ef-modal-backdrop { z-index: 9999; }

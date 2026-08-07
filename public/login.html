@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>(function(){try{if(localStorage.getItem('nf-theme')==='glass')document.documentElement.setAttribute('data-theme','glass');}catch(e){}})();</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sign in — Neon Forge Properties</title>
+<link rel="stylesheet" href="/theme.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+<style>
+  body { display: flex; align-items: center; justify-content: center; min-height: 100vh; background: var(--ef-bg); }
+  .ef-login-card { width: 100%; max-width: 380px; background: var(--ef-bg); border-radius: var(--ef-radius-lg); padding: 32px; box-shadow: var(--ef-shadow-raised); position: relative; }
+  .ef-login-brand { text-align: center; margin-bottom: 24px; }
+  .ef-login-brand .ef-mark { font-family: var(--ef-font-display); font-weight: 700; font-size: 22px; color: var(--ef-ink); }
+  .ef-login-brand .ef-mark span { color: var(--ef-orange-500); }
+  .ef-login-brand p { color: var(--ef-ink-faint); font-size: 13px; margin-top: 4px; }
+  .ef-code-input { text-align: center; letter-spacing: 6px; font-size: 20px; font-family: var(--ef-font-mono); }
+</style>
+</head>
+<body>
+<div class="ef-login-card" x-data="loginPage()" x-init="init()">
+  <button class="ef-theme-switch" style="position:absolute;top:14px;right:14px;" @click="toggleTheme()" :title="theme === 'glass' ? 'Switch to Soft UI' : 'Switch to Liquid Glass'" x-text="theme === 'glass' ? '◐' : '◇'"></button>
+  <div class="ef-login-brand">
+    <div class="ef-mark">Neon <span>Forge</span> Properties</div>
+    <p>Property management, done properly.</p>
+  </div>
+
+  <template x-if="user">
+    <div>
+      <p style="text-align:center; color: var(--ef-ink-soft); margin-bottom:16px;">Signed in as <strong x-text="user.email"></strong></p>
+      <a href="/app.html" class="ef-btn ef-btn-primary" style="width:100%">Go to dashboard</a>
+    </div>
+  </template>
+
+  <template x-if="!user">
+    <form @submit.prevent="step === 'email' ? send() : verify()">
+      <div class="ef-error" x-show="error" x-text="error"></div>
+
+      <template x-if="step === 'email'">
+        <div class="ef-field">
+          <label class="ef-label">Work email</label>
+          <input class="ef-input" type="email" x-model="email" autocomplete="username webauthn" required placeholder="you@company.co.ke">
+        </div>
+      </template>
+
+      <template x-if="step === 'code'">
+        <div class="ef-field">
+          <label class="ef-label">Enter the 6-digit code sent to <span x-text="email"></span></label>
+          <input class="ef-input ef-code-input" x-model="code" inputmode="numeric" maxlength="6" required placeholder="000000">
+        </div>
+      </template>
+
+      <button class="ef-btn ef-btn-primary" style="width:100%" :disabled="busy" x-text="busy ? 'Please wait…' : (step === 'email' ? 'Continue' : 'Sign in')"></button>
+
+      <p x-show="step === 'code'" style="text-align:center; margin-top:12px;">
+        <a href="#" @click.prevent="step = 'email'; code = ''" style="font-size:13px; color: var(--ef-ink-faint);">Use a different email</a>
+      </p>
+    </form>
+  </template>
+</div>
+
+<script>
+function loginPage() {
+  return {
+    user: null, email: '', code: '', step: 'email', busy: false, error: '',
+    theme: (function () { try { return localStorage.getItem('nf-theme') === 'glass' ? 'glass' : 'neumorphic'; } catch (e) { return 'neumorphic'; } })(),
+    toggleTheme() {
+      this.theme = this.theme === 'glass' ? 'neumorphic' : 'glass';
+      try { localStorage.setItem('nf-theme', this.theme); } catch (e) {}
+      document.documentElement.setAttribute('data-theme', this.theme === 'glass' ? 'glass' : '');
+    },
+    async init() {
+      const s = await hatchable.auth.getSession();
+      this.user = s && s.user;
+      if (this.user) {
+        const next = new URLSearchParams(location.search).get('next');
+        location.href = (next && next.startsWith('/')) ? next : '/app.html';
+      }
+    },
+    async send() {
+      this.error = ''; this.busy = true;
+      try {
+        const r = await hatchable.auth.startLogin({ email: this.email });
+        if (r.has_passkey && hatchable.auth.supportsPasskeys()) {
+          try {
+            const done = await hatchable.auth.signInWithPasskey({ email: this.email });
+            this.user = done.user;
+            this.busy = false;
+            location.href = '/app.html';
+            return;
+          } catch (e) { /* fall through to code entry */ }
+        }
+        this.step = 'code';
+      } catch (e) {
+        this.error = e.message || 'Could not send the code. Try again.';
+      }
+      this.busy = false;
+    },
+    async verify() {
+      this.error = ''; this.busy = true;
+      try {
+        const done = await hatchable.auth.verifyCode({ email: this.email, code: this.code });
+        this.user = done.user;
+        hatchable.auth.registerPasskey().catch(() => {});
+        const next = new URLSearchParams(location.search).get('next');
+        location.href = (next && next.startsWith('/')) ? next : '/app.html';
+      } catch (e) {
+        this.error = e.message || 'That code did not work. Try again.';
+      }
+      this.busy = false;
+    },
+  };
+}
+</script>
+</body>
+</html>

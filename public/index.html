@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>(function(){try{if(localStorage.getItem('nf-theme')==='glass')document.documentElement.setAttribute('data-theme','glass');}catch(e){}})();</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Neon Forge Properties</title>
+<link rel="stylesheet" href="/theme.css">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  body { background: var(--ef-bg); color: var(--ef-ink); display:flex; align-items:center; justify-content:center; min-height:100vh; text-align:center; }
+  .ef-hero { max-width: 580px; padding: 44px 40px; background: var(--ef-bg); border-radius: var(--ef-radius-lg); box-shadow: var(--ef-shadow-raised); position: relative; }
+  .ef-hero h1 { font-size: 32px; margin-bottom: 6px; }
+  .ef-hero h1 span { color: var(--ef-orange-500); }
+  .ef-hero h2 { font-size: 16px; font-weight: 500; color: var(--ef-ink-soft); margin: 0 0 18px; }
+  .ef-hero p { color: var(--ef-ink-soft); font-size: 16px; margin-bottom: 28px; }
+  .ef-hero-actions { display:flex; gap: 14px; justify-content:center; }
+</style>
+</head>
+<body>
+  <div class="ef-hero">
+    <button class="ef-theme-switch" id="nf-theme-btn" style="position:absolute;top:14px;right:14px;" onclick="nfToggleTheme()"></button>
+    <h1>Neon <span>Forge</span> Properties</h1>
+    <h2>Property management, done properly.</h2>
+    <p>Complete property, tenant, financial, maintenance and subscription management for landlords and agencies.</p>
+    <div class="ef-hero-actions">
+      <a href="/login" class="ef-btn ef-btn-primary">Sign in</a>
+      <a href="/login" class="ef-btn ef-btn-outline">Get started</a>
+    </div>
+  </div>
+  <script>
+    function nfCurrentTheme() { try { return localStorage.getItem('nf-theme') === 'glass' ? 'glass' : 'neumorphic'; } catch (e) { return 'neumorphic'; } }
+    function nfUpdateThemeBtn() { document.getElementById('nf-theme-btn').textContent = nfCurrentTheme() === 'glass' ? '◐' : '◇'; }
+    function nfToggleTheme() {
+      const next = nfCurrentTheme() === 'glass' ? 'neumorphic' : 'glass';
+      try { localStorage.setItem('nf-theme', next); } catch (e) {}
+      document.documentElement.setAttribute('data-theme', next === 'glass' ? 'glass' : '');
+      nfUpdateThemeBtn();
+    }
+    nfUpdateThemeBtn();
+    // Signed-in visitors skip straight to the app.
+    (async () => {
+      try {
+        const s = await window.hatchable?.auth?.getSession?.();
+        if (s && s.user) location.href = '/app.html';
+      } catch (e) {}
+    })();
+  </script>
+</body>
+</html>

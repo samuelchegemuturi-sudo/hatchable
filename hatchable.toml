@@ -1,0 +1,64 @@
+[project]
+name = "Neon Forge Properties"
+
+[auth]
+enabled = true
+providers = ["email"]
+
+[[secret]]
+key = "PAYSTACK_SECRET_KEY"
+required = true
+expose = false
+description = "Paystack secret key (sk_...) used to initialize/verify KES payments and to verify inbound webhook signatures."
+
+[[secret]]
+key = "BREVO_API_KEY"
+required = true
+expose = false
+description = "Brevo API key (Settings > SMTP & API > API Keys in Brevo -- the API key, NOT the SMTP key/password, those are different credentials). Used to send all outbound email via Brevo's HTTPS API."
+
+[[secret]]
+key = "BREVO_SENDER_EMAIL"
+required = true
+expose = false
+description = "The verified sender address to send from, e.g. no-reply@neonforgecreation.co.ke. Must be a sender you've authenticated/verified in Brevo for your domain."
+
+[[secret]]
+key = "BREVO_SENDER_NAME"
+required = false
+expose = false
+description = "Display name shown as the sender, e.g. 'Neon Forge Properties'. Defaults to 'Neon Forge Properties Management System' if left unset."
+
+[[secret]]
+key = "DIGITAX_API_KEY"
+required = false
+expose = false
+description = "DigiTax Kenya X-API-Key (from your DigiTax Dashboard > Integrations > Add API KEY). Used to submit eTIMS sales invoices for this platform's own activation/subscription revenue."
+
+[[secret]]
+key = "DIGITAX_BASE_URL"
+required = false
+expose = false
+description = "Base URL for the DigiTax Kenya API, shown in the 'Try it' panel of your DigiTax API Reference once logged in (e.g. https://api.digitax.tech or similar -- this isn't published in DigiTax's public docs, only in your own dashboard/reference). Leave unset to keep eTIMS submission disabled."
+
+[[secret]]
+key = "DIGITAX_BUSINESS_TPIN"
+required = false
+expose = false
+description = "Your business's KRA TPIN as registered in DigiTax (e.g. the sample format 2002720806). Required by DigiTax to identify which business the sale belongs to."
+
+[[cron]]
+path = "/api/jobs/billing-cycle"
+schedule = "0 3 * * *"
+
+[[cron]]
+path = "/api/jobs/licence-check"
+schedule = "0 4 * * *"
+
+[[cron]]
+path = "/api/jobs/utility-reminders"
+schedule = "0 6 * * *"
+
+[[cron]]
+path = "/api/jobs/airbnb-revenue-share"
+schedule = "0 2 1 * *"

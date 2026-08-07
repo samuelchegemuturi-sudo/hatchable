@@ -1,0 +1,1427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>(function(){try{if(localStorage.getItem('nf-theme')==='glass')document.documentElement.setAttribute('data-theme','glass');}catch(e){}})();</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Neon Forge Properties</title>
+<link rel="stylesheet" href="/theme.css">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</head>
+<body x-data="app()" x-init="init()">
+
+<template x-if="loading">
+  <div style="display:flex;align-items:center;justify-content:center;min-height:100vh;color:var(--ef-ink-faint);">Loading Neon Forge…</div>
+</template>
+
+<!-- ================= REGISTRATION WIZARD ================= -->
+<template x-if="!loading && view === 'register'">
+  <div style="max-width:520px;margin:60px auto;padding:0 20px;">
+    <h1 class="ef-display" style="margin-bottom:4px;">Set up your company</h1>
+    <p style="color:var(--ef-ink-faint);margin-bottom:24px;">Step <span x-text="regStep"></span> of 4</p>
+    <div class="ef-error" x-show="error" x-text="error"></div>
+    <div class="ef-card">
+
+      <template x-if="regStep === 1">
+        <form @submit.prevent="submitCompany()">
+          <h3 style="margin-top:0">Company information</h3>
+          <div class="ef-field"><label class="ef-label">Company name</label><input class="ef-input" x-model="regCompany.name" required></div>
+          <div class="ef-field">
+            <label class="ef-label">Company type</label>
+            <select class="ef-select" x-model="regCompany.companyType">
+              <option value="individual_landlord">Individual Landlord</option>
+              <option value="agency">Property Management Agency</option>
+              <option value="airbnb_host">Airbnb Host</option>
+            </select>
+          </div>
+          <div class="ef-field"><label class="ef-label">Company email</label><input class="ef-input" type="email" x-model="regCompany.email"></div>
+          <div class="ef-field"><label class="ef-label">Phone</label><input class="ef-input" x-model="regCompany.phone"></div>
+          <div class="ef-field"><label class="ef-label">Address</label><input class="ef-input" x-model="regCompany.address"></div>
+          <button class="ef-btn ef-btn-primary" :disabled="busy">Continue</button>
+        </form>
+      </template>
+
+      <template x-if="regStep === 2">
+        <form @submit.prevent="submitProperty()">
+          <h3 style="margin-top:0">Create your first property</h3>
+          <div class="ef-field"><label class="ef-label">Property name</label><input class="ef-input" x-model="regProperty.name" required placeholder="e.g. Greenview Apartments"></div>
+          <div class="ef-field"><label class="ef-label">Address</label><input class="ef-input" x-model="regProperty.address"></div>
+          <div class="ef-field"><label class="ef-label">City</label><input class="ef-input" x-model="regProperty.city"></div>
+          <button class="ef-btn ef-btn-primary" :disabled="busy">Continue</button>
+        </form>
+      </template>
+
+      <template x-if="regStep === 3">
+        <div>
+          <h3 style="margin-top:0">Configure unit types</h3>
+          <p style="color:var(--ef-ink-faint);font-size:13px;">Add at least one unit type. This drives per-unit subscription pricing.</p>
+          <table class="ef-table" x-show="regUnitTypes.length">
+            <tbody><template x-for="ut in regUnitTypes" :key="ut.id"><tr><td x-text="ut.name"></td><td x-text="ut.pricing_category"></td></tr></template></tbody>
+          </table>
+          <form @submit.prevent="addUnitTypeWizard()" style="margin-top:14px;">
+            <div class="ef-field"><label class="ef-label">Unit type name</label><input class="ef-input" x-model="regUnitType.name" required placeholder="e.g. 1 Bedroom - Block A"></div>
+            <div class="ef-field">
+              <label class="ef-label">Pricing category</label>
+              <select class="ef-select" x-model="regUnitType.pricingCategory">
+                <option value="single_room">Single Room (KES 50)</option>
+                <option value="bedsitter_studio">Bedsitter / Studio (KES 50)</option>
+                <option value="one_bedroom">One Bedroom (KES 100)</option>
+                <option value="two_bedroom">Two Bedroom (KES 150)</option>
+                <option value="three_bedroom">Three Bedroom (KES 200)</option>
+                <option value="four_bedroom">Four Bedroom (KES 250)</option>
+                <option value="commercial">Commercial</option>
+                <option value="custom">Custom</option>
+              </select>
+            </div>
+            <div class="ef-field"><label class="ef-label">Bedrooms (for the +KES 50/extra-bedroom rule)</label><input class="ef-input" type="number" min="0" x-model.number="regUnitType.bedrooms"></div>
+            <button class="ef-btn ef-btn-outline" :disabled="busy">+ Add unit type</button>
+          </form>
+          <button class="ef-btn ef-btn-primary" style="margin-top:16px;width:100%" :disabled="!regUnitTypes.length" @click="regStep = 4">Continue</button>
+        </div>
+      </template>
+
+      <template x-if="regStep === 4">
+        <form @submit.prevent="submitBillingPlan()">
+          <h3 style="margin-top:0">Billing</h3>
+          <div class="ef-card" style="background:var(--ef-surface-alt);border:none;">
+            <p style="margin:0;">You're billed <strong>KES 500 per property</strong> you have registered, once your 30-day trial ends.</p>
+            <p style="margin:8px 0 0;color:var(--ef-ink-faint);font-size:13px;">No per-unit or occupancy math — just a flat fee for each property on your account. You can add or remove properties any time and next cycle's bill adjusts automatically.</p>
+          </div>
+          <button class="ef-btn ef-btn-primary" style="margin-top:16px;" :disabled="busy">Finish setup — go to activation</button>
+        </form>
+      </template>
+
+    </div>
+  </div>
+</template>
+
+<!-- ================= ACTIVATION ================= -->
+<template x-if="!loading && view === 'activate'">
+  <div style="max-width:480px;margin:60px auto;padding:0 20px;">
+    <h1 class="ef-display">Activate your account</h1>
+    <p style="color:var(--ef-ink-faint);margin-bottom:20px;">A one-time KES <span x-text="licenceStatus?.activationFeeKes ?? 20"></span> activation fee unlocks your dashboard.</p>
+    <div class="ef-success" x-show="success" x-text="success"></div>
+    <div class="ef-error" x-show="error" x-text="error"></div>
+
+    <div class="ef-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <div class="ef-stat-label">Activation status</div>
+          <span class="ef-badge" :class="licenceStatus?.companyStatus === 'active' ? 'ef-badge-emerald' : 'ef-badge-gold'" x-text="licenceStatus?.companyStatus ?? 'pending_activation'"></span>
+        </div>
+        <button class="ef-btn ef-btn-outline" @click="loadLicenceStatus()">Refresh</button>
+      </div>
+
+      <template x-if="licenceStatus?.companyStatus !== 'active'">
+        <div style="margin-top:18px;">
+          <button class="ef-btn ef-btn-gold" style="width:100%" :disabled="busy" @click="payActivation()">Pay Activation Fee (KES <span x-text="licenceStatus?.activationFeeKes ?? 20"></span>)</button>
+          <p style="font-size:12px;color:var(--ef-ink-faint);text-align:center;margin-top:8px;">You'll be redirected to Paystack, then brought right back here.</p>
+        </div>
+      </template>
+
+      <template x-if="licenceStatus?.companyStatus === 'active'">
+        <a href="/app.html" class="ef-btn ef-btn-primary" style="width:100%;margin-top:18px;">Go to dashboard</a>
+      </template>
+    </div>
+
+    <div class="ef-card">
+      <h3 style="margin-top:0">Enter licence code manually</h3>
+      <p style="font-size:13px;color:var(--ef-ink-faint);">If automatic activation didn't complete, paste the code from your activation email here.</p>
+      <div style="display:flex;gap:8px;">
+        <input class="ef-input ef-mono" x-model="manualCode" placeholder="EFP-XXXXX-XXXXX">
+        <button class="ef-btn ef-btn-outline" :disabled="busy" @click="verifyManualCode()">Activate</button>
+      </div>
+      <button class="ef-btn ef-btn-outline" style="margin-top:10px;width:100%" :disabled="busy" @click="resendLicence()">Resend licence email</button>
+    </div>
+  </div>
+</template>
+
+<!-- ================= COMPANY DASHBOARD ================= -->
+<template x-if="!loading && view === 'dashboard'">
+  <div class="ef-shell">
+    <aside class="ef-sidebar">
+      <div class="ef-brand">Neon <span>Forge</span></div>
+      <button class="ef-nav-item" :class="activeTab==='overview' && 'active'" @click="setTab('overview')">Overview</button>
+      <button class="ef-nav-item" :class="activeTab==='properties' && 'active'" @click="setTab('properties')">Properties &amp; Units</button>
+      <button class="ef-nav-item" :class="activeTab==='airbnb' && 'active'" @click="setTab('airbnb')">Airbnb</button>
+      <button class="ef-nav-item" :class="activeTab==='tenants' && 'active'" @click="setTab('tenants')">Tenants &amp; Leases</button>
+      <button class="ef-nav-item" :class="activeTab==='rent' && 'active'" @click="setTab('rent')">Rent Payments</button>
+      <button class="ef-nav-item" :class="activeTab==='maintenance' && 'active'" @click="setTab('maintenance')">Maintenance</button>
+      <button class="ef-nav-item" :class="activeTab==='employees' && 'active'" @click="setTab('employees')">Employees &amp; Roles</button>
+      <template x-if="me?.companyType === 'agency'">
+        <button class="ef-nav-item" :class="activeTab==='owners' && 'active'" @click="setTab('owners')">Owners &amp; Commission</button>
+      </template>
+      <button class="ef-nav-item" :class="activeTab==='billing' && 'active'" @click="setTab('billing')">Subscription &amp; Billing</button>
+      <button class="ef-nav-item" :class="activeTab==='support' && 'active'" @click="setTab('support')">Support</button>
+      <button class="ef-nav-item" :class="activeTab==='announcements' && 'active'" @click="setTab('announcements')">Announcements</button>
+      <button class="ef-nav-item" :class="activeTab==='settings' && 'active'" @click="setTab('settings')">Settings</button>
+      <div style="flex:1"></div>
+      <button class="ef-nav-item" @click="signOut()">Sign out</button>
+    </aside>
+    <div class="ef-main">
+      <div class="ef-topbar">
+        <div><strong x-text="me?.companyName"></strong> <span class="ef-badge ef-badge-neutral" x-text="me?.roleName"></span></div>
+        <div style="display:flex;align-items:center;gap:14px;">
+          <button class="ef-theme-switch" @click="toggleTheme()" :title="theme === 'glass' ? 'Switch to Soft UI' : 'Switch to Liquid Glass'" x-text="theme === 'glass' ? '◐' : '◇'"></button>
+          <div style="color:var(--ef-ink-faint);font-size:13px;" x-text="me?.email"></div>
+        </div>
+      </div>
+      <div class="ef-content">
+        <div class="ef-success" x-show="success" x-text="success" @click="success=''"></div>
+        <div class="ef-error" x-show="error" x-text="error" @click="error=''"></div>
+
+        <!-- OVERVIEW -->
+        <template x-if="activeTab === 'overview'">
+          <div>
+            <h2 class="ef-display">Overview</h2>
+            <div class="ef-grid ef-grid-3">
+              <div class="ef-card"><div class="ef-stat-label">Occupied units</div><div class="ef-stat-value" x-text="overview?.unitsByStatus?.occupied ?? 0"></div></div>
+              <div class="ef-card"><div class="ef-stat-label">Vacant units</div><div class="ef-stat-value" x-text="overview?.unitsByStatus?.vacant ?? 0"></div></div>
+              <div class="ef-card"><div class="ef-stat-label">Rent collected this month</div><div class="ef-stat-value ef-mono">KES <span x-text="fmt(overview?.rentCollectedThisMonthKes)"></span></div></div>
+              <div class="ef-card"><div class="ef-stat-label">Open maintenance requests</div><div class="ef-stat-value" x-text="overview?.openMaintenanceRequests ?? 0"></div></div>
+              <div class="ef-card"><div class="ef-stat-label">Licence status</div><div class="ef-stat-value" style="font-size:18px" x-text="overview?.licence?.status ?? '—'"></div></div>
+            </div>
+          </div>
+        </template>
+
+        <!-- PROPERTIES & UNITS -->
+        <template x-if="activeTab === 'properties'">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <h2 class="ef-display">Properties</h2>
+              <button class="ef-btn ef-btn-primary" @click="openModal('newProperty')">+ Add property</button>
+            </div>
+            <div class="ef-card">
+              <table class="ef-table">
+                <thead><tr><th>Name</th><th>City</th><th>Category</th><th>Units</th><th>Occupied</th><th>Airbnb</th></tr></thead>
+                <tbody>
+                  <template x-for="p in properties" :key="p.id">
+                    <tr><td x-text="p.name"></td><td x-text="p.city"></td><td x-text="p.property_category"></td><td x-text="p.unit_count"></td><td x-text="p.occupied_count"></td>
+                      <td><input type="checkbox" x-model="p.airbnb_enabled" @change="togglePropertyAirbnb(p)"></td></tr>
+                  </template>
+                </tbody>
+              </table>
+              <div class="ef-empty" x-show="!properties.length">No properties yet.</div>
+            </div>
+
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:24px;">
+              <h2 class="ef-display">Unit types</h2>
+              <button class="ef-btn ef-btn-outline" @click="openModal('newUnitType')">+ Add unit type</button>
+            </div>
+            <div class="ef-card">
+              <table class="ef-table">
+                <thead><tr><th>Name</th><th>Category</th><th>Bedrooms</th><th>Base price</th><th>Units of this type</th><th></th></tr></thead>
+                <tbody><template x-for="ut in unitTypes" :key="ut.id"><tr><td x-text="ut.name"></td><td x-text="ut.pricing_category"></td><td x-text="ut.bedrooms"></td><td x-text="'KES ' + ut.category_base_price"></td>
+                  <td x-text="units.filter(u => u.unit_type_id === ut.id).length"></td>
+                  <td><button class="ef-btn ef-btn-outline" @click="openModal('newBulkUnits'); form.unitTypeId = ut.id; form.unitTypeName = ut.name;">+ Add units</button></td>
+                </tr></template></tbody>
+              </table>
+              <div class="ef-empty" x-show="!unitTypes.length">No unit types yet. Add one below — tell it how many units to create, the rent, and the deposit, and it'll create them for you.</div>
+            </div>
+
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:24px;">
+              <h2 class="ef-display">Units</h2>
+              <button class="ef-btn ef-btn-outline" @click="openModal('newUnit')">+ Add single unit</button>
+            </div>
+            <div class="ef-card">
+              <table class="ef-table">
+                <thead><tr><th>Unit #</th><th>Property</th><th>Type</th><th>Status</th><th>Rent (KES)</th><th>Deposit (KES)</th><th>Tenant</th></tr></thead>
+                <tbody>
+                  <template x-for="u in units" :key="u.id">
+                    <tr>
+                      <td x-text="u.unit_number"></td><td x-text="u.property_name"></td><td x-text="u.unit_type_name"></td>
+                      <td><select class="ef-select" style="width:auto" x-model="u.status" @change="updateUnitStatus(u)">
+                        <option value="vacant">vacant</option><option value="occupied">occupied</option><option value="maintenance">maintenance</option>
+                      </select></td>
+                      <td x-text="u.monthly_rent"></td><td x-text="u.deposit_kes"></td><td x-text="u.current_tenant ?? '—'"></td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+              <div class="ef-empty" x-show="!units.length">No units yet.</div>
+            </div>
+          </div>
+        </template>
+
+        <!-- AIRBNB -->
+        <template x-if="activeTab === 'airbnb'">
+          <div>
+            <h2 class="ef-display">Airbnb</h2>
+            <div class="ef-grid ef-grid-3">
+              <div class="ef-card"><div class="ef-stat-label">Revenue this month</div><div class="ef-stat-value ef-mono">KES <span x-text="fmt(airbnbDashboard?.grossRevenueKes)"></span></div></div>
+              <div class="ef-card"><div class="ef-stat-label">Platform fee (<span x-text="airbnbDashboard?.platformFeePct"></span>%)</div><div class="ef-stat-value ef-mono">KES <span x-text="fmt(airbnbDashboard?.platformFeeKes)"></span></div></div>
+              <div class="ef-card"><div class="ef-stat-label">Occupancy this month</div><div class="ef-stat-value"><span x-text="airbnbDashboard?.occupancyPct ?? 0"></span>%</div></div>
+            </div>
+
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:20px;">
+              <h2 class="ef-display">Bookings</h2>
+              <button class="ef-btn ef-btn-primary" @click="openModal('newBooking')">+ New booking</button>
+            </div>
+            <div class="ef-card">
+              <table class="ef-table">
+                <thead><tr><th>Guest</th><th>Unit</th><th>Check-in</th><th>Check-out</th><th>Total (KES)</th><th>Status</th></tr></thead>
+                <tbody>
+                  <template x-for="b in airbnbBookings" :key="b.id">
+                    <tr>
+                      <td x-text="b.guest_name"></td><td x-text="b.unit_number"></td><td x-text="b.check_in"></td><td x-text="b.check_out"></td><td x-text="b.total_amount_kes"></td>
+                      <td><select class="ef-select" style="width:auto" x-model="b.status" @change="updateBookingStatus(b)">
+                        <option value="confirmed">confirmed</option><option value="checked_in">checked_in</option><option value="checked_out">checked_out</option><option value="cancelled">cancelled</option>
+                      </select></td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+              <div class="ef-empty" x-show="!airbnbBookings.length">No bookings yet. Enable Airbnb on a property, then add a unit and a booking.</div>
+            </div>
+
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:24px;">
+              <h2 class="ef-display">Housekeeping</h2>
+              <button class="ef-btn ef-btn-outline" @click="openModal('newHousekeeping')">+ Schedule task</button>
+            </div>
+            <div class="ef-card">
+              <table class="ef-table">
+                <thead><tr><th>Task</th><th>Unit</th><th>Scheduled for</th><th>Status</th></tr></thead>
+                <tbody>
+                  <template x-for="h in housekeepingTasks" :key="h.id">
+                    <tr><td x-text="h.task"></td><td x-text="h.unit_number"></td><td x-text="h.scheduled_for"></td>
+                      <td><select class="ef-select" style="width:auto" x-model="h.status" @change="updateHousekeeping(h)">
+                        <option value="pending">pending</option><option value="in_progress">in_progress</option><option value="done">done</option>
+                      </select></td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+              <div class="ef-empty" x-show="!housekeepingTasks.length">No housekeeping tasks scheduled.</div>
+            </div>
+          </div>
+        </template>
+
+        <!-- TENANTS & LEASES -->
+        <template x-if="activeTab === 'tenants'">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <h2 class="ef-display">Tenants</h2>
+              <button class="ef-btn ef-btn-primary" @click="openModal('newTenant')">+ Add tenant</button>
+            </div>
+            <div class="ef-card">
+              <table class="ef-table">
+                <thead><tr><th>Name</th><th>Phone</th><th>Email</th><th>Current unit</th></tr></thead>
+                <tbody><template x-for="t in tenants" :key="t.id"><tr><td x-text="t.full_name"></td><td x-text="t.phone"></td><td x-text="t.email"></td><td x-text="t.current_unit ?? '—'"></td></tr></template></tbody>
+              </table>
+              <div class="ef-empty" x-show="!tenants.length">No tenants yet.</div>
+            </div>
+
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:24px;">
+              <h2 class="ef-display">Leases</h2>
+              <button class="ef-btn ef-btn-primary" @click="openModal('newLease')">+ New lease</button>
+            </div>
+            <div class="ef-card">
+              <table class="ef-table">
+                <thead><tr><th>Unit</th><th>Property</th><th>Tenant</th><th>Rent</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                  <template x-for="l in leases" :key="l.id">
+                    <tr>
+                      <td x-text="l.unit_number"></td><td x-text="l.property_name"></td><td x-text="l.tenant_name"></td><td x-text="l.monthly_rent"></td>
+                      <td><span class="ef-badge" :class="l.status==='active' ? 'ef-badge-emerald' : 'ef-badge-neutral'" x-text="l.status"></span></td>
+                      <td><button class="ef-btn ef-btn-outline" x-show="l.status==='active'" @click="endLease(l)">End</button></td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+              <div class="ef-empty" x-show="!leases.length">No leases yet.</div>
+            </div>
+          </div>
+        </template>
+
+        <!-- RENT PAYMENTS -->
+        <template x-if="activeTab === 'rent'">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <h2 class="ef-display">Rent Payments</h2>
+              <button class="ef-btn ef-btn-primary" @click="openModal('newRentPayment')">+ Record payment</button>
+            </div>
+            <div class="ef-card">
+              <table class="ef-table">
+                <thead><tr><th>Period</th><th>Unit</th><th>Tenant</th><th>Amount (KES)</th><th>Status</th></tr></thead>
+                <tbody>
+                  <template x-for="r in rentPayments" :key="r.id">
+                    <tr><td x-text="r.period_month"></td><td x-text="r.unit_number"></td><td x-text="r.tenant_name"></td><td x-text="r.amount_kes"></td>
+                      <td><span class="ef-badge" :class="r.status==='paid' ? 'ef-badge-emerald' : (r.status==='overdue' ? 'ef-badge-rose' : 'ef-badge-gold')" x-text="r.status"></span></td></tr>
+                  </template>
+                </tbody>
+              </table>
+              <div class="ef-empty" x-show="!rentPayments.length">No rent payments recorded yet.</div>
+            </div>
+
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:24px;">
+              <h2 class="ef-display">Utility Charges</h2>
+              <button class="ef-btn ef-btn-outline" @click="openModal('newUtilityCharge')">+ Add charge</button>
+            </div>
+            <div class="ef-card">
+              <table class="ef-table">
+                <thead><tr><th>Period</th><th>Unit</th><th>Tenant</th><th>Type</th><th>Amount (KES)</th><th>Source</th></tr></thead>
+                <tbody>
+                  <template x-for="uc in utilityCharges" :key="uc.id">
+                    <tr><td x-text="uc.period_month"></td><td x-text="uc.unit_number"></td><td x-text="uc.tenant_name"></td><td x-text="uc.utility_type"></td><td x-text="uc.amount_kes"></td><td x-text="uc.source"></td></tr>
+                  </template>
+                </tbody>
+              </table>
+              <div class="ef-empty" x-show="!utilityCharges.length">No utility charges recorded yet. Manual charges are added here for properties without smart meters.</div>
+            </div>
+          </div>
+        </template>
+
+        <!-- MAINTENANCE -->
+        <template x-if="activeTab === 'maintenance'">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <h2 class="ef-display">Maintenance</h2>
+              <button class="ef-btn ef-btn-primary" @click="openModal('newMaintenance')">+ New request</button>
+            </div>
+            <div class="ef-card">
+              <table class="ef-table">
+                <thead><tr><th>Title</th><th>Unit</th><th>Priority</th><th>Status</th><th>Assigned to</th></tr></thead>
+                <tbody>
+                  <template x-for="m in maintenanceRequests" :key="m.id">
+                    <tr>
+                      <td x-text="m.title"></td><td x-text="m.unit_number"></td>
+                      <td><span class="ef-badge" :class="m.priority==='urgent' ? 'ef-badge-rose' : 'ef-badge-neutral'" x-text="m.priority"></span></td>
+                      <td><select class="ef-select" style="width:auto" x-model="m.status" @change="updateMaintenance(m)">
+                        <option value="open">open</option><option value="assigned">assigned</option><option value="in_progress">in_progress</option><option value="resolved">resolved</option>
+                      </select></td>
+                      <td>
+                        <select class="ef-select" style="width:auto" x-model="m.assigned_to" @change="updateMaintenance(m)">
+                          <option :value="null">Unassigned</option>
+                          <template x-for="e in employees" :key="e.id"><option :value="e.id" x-text="e.full_name || e.email"></option></template>
+                        </select>
+                      </td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+              <div class="ef-empty" x-show="!maintenanceRequests.length">No maintenance requests.</div>
+            </div>
+          </div>
+        </template>
+
+        <!-- EMPLOYEES & ROLES -->
+        <template x-if="activeTab === 'employees'">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <h2 class="ef-display">Employees</h2>
+              <button class="ef-btn ef-btn-primary" @click="openModal('newEmployee')">+ Invite employee</button>
+            </div>
+            <div class="ef-card">
+              <table class="ef-table">
+                <thead><tr><th>Email</th><th>Name</th><th>Role</th><th>Status</th></tr></thead>
+                <tbody><template x-for="e in employees" :key="e.id"><tr><td x-text="e.email"></td><td x-text="e.full_name"></td><td x-text="e.role_name"></td><td x-text="e.status"></td></tr></template></tbody>
+              </table>
+              <div class="ef-empty" x-show="!employees.length">No employees yet.</div>
+            </div>
+
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:24px;">
+              <h2 class="ef-display">Roles</h2>
+              <button class="ef-btn ef-btn-outline" @click="openModal('newRole')">+ Custom role</button>
+            </div>
+            <div class="ef-card">
+              <table class="ef-table">
+                <thead><tr><th>Name</th><th>Type</th></tr></thead>
+                <tbody><template x-for="r in roles" :key="r.id"><tr><td x-text="r.name"></td><td x-text="r.is_system ? 'System' : 'Custom'"></td></tr></template></tbody>
+              </table>
+            </div>
+          </div>
+        </template>
+
+        <!-- OWNERS & COMMISSION -->
+        <template x-if="activeTab === 'owners'">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <h2 class="ef-display">Property Owners</h2>
+              <button class="ef-btn ef-btn-primary" @click="openModal('newOwner')">+ Add owner</button>
+            </div>
+            <div class="ef-card">
+              <table class="ef-table">
+                <thead><tr><th>Name</th><th>Commission %</th><th>Properties</th><th></th></tr></thead>
+                <tbody>
+                  <template x-for="o in owners" :key="o.id">
+                    <tr><td x-text="o.name"></td><td x-text="o.commission_pct"></td><td x-text="o.property_count"></td>
+                      <td><button class="ef-btn ef-btn-outline" @click="viewStatement(o)">Statement</button></td></tr>
+                  </template>
+                </tbody>
+              </table>
+              <div class="ef-empty" x-show="!owners.length">No property owners yet.</div>
+            </div>
+          </div>
+        </template>
+
+        <!-- SUBSCRIPTION & BILLING -->
+        <template x-if="activeTab === 'billing'">
+          <div>
+            <h2 class="ef-display">Subscription &amp; Billing</h2>
+            <div class="ef-grid ef-grid-2">
+              <div class="ef-card">
+                <div class="ef-stat-label">Plan</div>
+                <div class="ef-stat-value" style="font-size:18px" x-text="(subscription?.billing_model || 'Not chosen') + (subscription?.billing_cycle ? (' · ' + subscription.billing_cycle) : '')"></div>
+                <div style="margin-top:6px;"><span class="ef-badge ef-badge-neutral" x-text="subscription?.status ?? 'not_started'"></span></div>
+              </div>
+              <div class="ef-card">
+                <div class="ef-stat-label">Due this cycle</div>
+                <div class="ef-stat-value ef-mono">KES <span x-text="fmt(subCurrent?.amountDueKes)"></span></div>
+                <p style="font-size:12px;color:var(--ef-ink-faint);margin:4px 0 0;" x-show="subCurrent?.billingModel === 'per_property'">
+                  <span x-text="subCurrent?.breakdown?.length ?? 0"></span> propert<span x-text="(subCurrent?.breakdown?.length === 1) ? 'y' : 'ies'"></span> × KES <span x-text="subCurrent?.breakdown?.[0]?.price ?? 500"></span>
+                </p>
+                <button class="ef-btn ef-btn-gold" style="margin-top:10px" :disabled="!subCurrent?.amountDueKes || busy" @click="paySubscription()">Pay now</button>
+              </div>
+            </div>
+
+            <div class="ef-card">
+              <h3 style="margin-top:0">Automatic disbursement</h3>
+              <p style="font-size:13px;color:var(--ef-ink-faint);">When on, your subscription fee is deducted from collected rent automatically each cycle instead of a separate charge.</p>
+              <label><input type="checkbox" x-model="autoDisbursement" @change="toggleAutoDisbursement()"> Enabled</label>
+            </div>
+          </div>
+        </template>
+
+        <!-- SUPPORT -->
+        <template x-if="activeTab === 'support'">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <h2 class="ef-display">Support</h2>
+              <button class="ef-btn ef-btn-primary" @click="openModal('newTicket')">+ New ticket</button>
+            </div>
+            <div class="ef-card">
+              <table class="ef-table">
+                <thead><tr><th>Subject</th><th>Priority</th><th>Status</th><th>Opened</th></tr></thead>
+                <tbody><template x-for="t in supportTickets" :key="t.id"><tr><td x-text="t.subject"></td><td x-text="t.priority"></td><td x-text="t.status"></td><td x-text="t.created_at?.slice(0,10)"></td></tr></template></tbody>
+              </table>
+              <div class="ef-empty" x-show="!supportTickets.length">No support tickets.</div>
+            </div>
+          </div>
+        </template>
+
+        <!-- ANNOUNCEMENTS -->
+        <template x-if="activeTab === 'announcements'">
+          <div>
+            <h2 class="ef-display">Announcements</h2>
+            <template x-for="a in announcements" :key="a.id">
+              <div class="ef-card"><strong x-text="a.title"></strong><p style="margin:6px 0 0;color:var(--ef-ink-soft)" x-text="a.body"></p></div>
+            </template>
+            <div class="ef-empty" x-show="!announcements.length">No announcements right now.</div>
+          </div>
+        </template>
+
+        <!-- SETTINGS -->
+        <template x-if="activeTab === 'settings'">
+          <div>
+            <h2 class="ef-display">Company Settings</h2>
+            <div class="ef-card">
+              <form @submit.prevent="saveCompany()">
+                <div class="ef-field"><label class="ef-label">Name</label><input class="ef-input" x-model="companyForm.name"></div>
+                <div class="ef-field"><label class="ef-label">Email</label><input class="ef-input" x-model="companyForm.email"></div>
+                <div class="ef-field"><label class="ef-label">Phone</label><input class="ef-input" x-model="companyForm.phone"></div>
+                <div class="ef-field"><label class="ef-label">Address</label><input class="ef-input" x-model="companyForm.address"></div>
+                <button class="ef-btn ef-btn-primary" :disabled="busy">Save</button>
+              </form>
+            </div>
+            <div class="ef-card">
+              <h3 style="margin-top:0">Licence Management</h3>
+              <p><strong>Status:</strong> <span x-text="licenceStatus?.licence?.status ?? '—'"></span></p>
+              <p><strong>Code:</strong> <span class="ef-mono" x-text="licenceStatus?.licence?.code ?? '—'"></span></p>
+              <p><strong>Activated:</strong> <span x-text="licenceStatus?.licence?.activated_at?.slice(0,10) ?? '—'"></span></p>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="ef-btn ef-btn-outline" @click="resendLicence()">Re-send licence</button>
+                <button class="ef-btn ef-btn-outline" @click="loadLicenceStatus()">Verify licence</button>
+                <button class="ef-btn ef-btn-outline" @click="setTab('support')">Contact support</button>
+              </div>
+            </div>
+
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:24px;">
+              <h3 style="margin:0">Payout Accounts</h3>
+              <button class="ef-btn ef-btn-outline" @click="openModal('newPayoutAccount')">+ Add account</button>
+            </div>
+            <div class="ef-card">
+              <p style="font-size:13px;color:var(--ef-ink-faint);margin-top:0;">Tenant payments are collected by the platform first, then disbursed here after fees.</p>
+              <table class="ef-table">
+                <thead><tr><th>Method</th><th>Label</th><th>Currency</th><th>Primary</th><th></th></tr></thead>
+                <tbody>
+                  <template x-for="pa in payoutAccounts" :key="pa.id">
+                    <tr><td x-text="pa.method"></td><td x-text="pa.label"></td><td x-text="pa.currency"></td>
+                      <td><span class="ef-badge" :class="pa.is_primary ? 'ef-badge-emerald' : 'ef-badge-neutral'" x-text="pa.is_primary ? 'Primary' : 'Secondary'"></span></td>
+                      <td><button class="ef-btn ef-btn-outline" x-show="!pa.is_primary" @click="setPrimaryPayoutAccount(pa)">Make primary</button></td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+              <div class="ef-empty" x-show="!payoutAccounts.length">No payout accounts yet.</div>
+            </div>
+          </div>
+        </template>
+
+      </div>
+    </div>
+  </div>
+</template>
+
+<!-- ================= SUPER ADMIN ================= -->
+<template x-if="!loading && view === 'admin'">
+  <div class="ef-shell">
+    <aside class="ef-sidebar">
+      <div class="ef-brand">Neon <span>Forge</span> <span style="color:var(--ef-ink-faint);font-size:12px;">ADMIN</span></div>
+      <button class="ef-nav-item" :class="activeTab==='overview' && 'active'" @click="setTab('overview')">Overview</button>
+      <button class="ef-nav-item" :class="activeTab==='companies' && 'active'" @click="setTab('companies')">Companies</button>
+      <button class="ef-nav-item" :class="activeTab==='pricing' && 'active'" @click="setTab('pricing')">Licences &amp; Pricing</button>
+      <button class="ef-nav-item" :class="activeTab==='integrations' && 'active'" @click="setTab('integrations')">Integrations</button>
+      <button class="ef-nav-item" :class="activeTab==='transactions' && 'active'" @click="setTab('transactions')">Transactions</button>
+      <button class="ef-nav-item" :class="activeTab==='tickets' && 'active'" @click="setTab('tickets')">Support Tickets</button>
+      <button class="ef-nav-item" :class="activeTab==='announce' && 'active'" @click="setTab('announce')">Announcements</button>
+      <button class="ef-nav-item" :class="activeTab==='audit' && 'active'" @click="setTab('audit')">Audit Log</button>
+      <div style="flex:1"></div>
+      <button class="ef-nav-item" @click="signOut()">Sign out</button>
+    </aside>
+    <div class="ef-main">
+      <div class="ef-topbar"><strong>Super Admin</strong>
+        <div style="display:flex;align-items:center;gap:14px;">
+          <button class="ef-theme-switch" @click="toggleTheme()" :title="theme === 'glass' ? 'Switch to Soft UI' : 'Switch to Liquid Glass'" x-text="theme === 'glass' ? '◐' : '◇'"></button>
+          <div style="color:var(--ef-ink-faint);font-size:13px;" x-text="me?.email"></div>
+        </div>
+      </div>
+      <div class="ef-content">
+        <div class="ef-success" x-show="success" x-text="success" @click="success=''"></div>
+        <div class="ef-error" x-show="error" x-text="error" @click="error=''"></div>
+
+        <template x-if="activeTab === 'overview'">
+          <div>
+            <h2 class="ef-display">Platform Overview</h2>
+            <div class="ef-grid ef-grid-3">
+              <div class="ef-card"><div class="ef-stat-label">Active companies</div><div class="ef-stat-value" x-text="adminOverview?.companiesByStatus?.active ?? 0"></div></div>
+              <div class="ef-card"><div class="ef-stat-label">Pending activation</div><div class="ef-stat-value" x-text="adminOverview?.pendingActivations ?? 0"></div></div>
+              <div class="ef-card"><div class="ef-stat-label">Revenue this month</div><div class="ef-stat-value ef-mono">KES <span x-text="fmt(adminOverview?.revenueThisMonthKes)"></span></div></div>
+              <div class="ef-card"><div class="ef-stat-label">Open support tickets</div><div class="ef-stat-value" x-text="adminOverview?.openSupportTickets ?? 0"></div></div>
+            </div>
+          </div>
+        </template>
+
+        <template x-if="activeTab === 'companies'">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <h2 class="ef-display">Companies</h2>
+              <button class="ef-btn ef-btn-primary" @click="openModal('newCompanyAdmin')">+ Register company</button>
+            </div>
+            <div class="ef-card">
+              <table class="ef-table">
+                <thead><tr><th>Name</th><th>Type</th><th>Status</th><th>Units</th><th></th></tr></thead>
+                <tbody>
+                  <template x-for="c in adminCompanies" :key="c.id">
+                    <tr>
+                      <td x-text="c.name"></td><td x-text="c.company_type"></td>
+                      <td><span class="ef-badge" :class="c.status==='active' ? 'ef-badge-emerald' : (c.status==='suspended' ? 'ef-badge-rose' : 'ef-badge-gold')" x-text="c.status"></span></td>
+                      <td x-text="c.unit_count"></td>
+                      <td style="display:flex;gap:6px;">
+                        <button class="ef-btn ef-btn-outline" @click="verifyCompany(c)">Verify</button>
+                        <button class="ef-btn ef-btn-outline" @click="generateLicence(c)">Licence</button>
+                        <button class="ef-btn ef-btn-danger" @click="toggleSuspend(c)" x-text="c.status==='suspended' ? 'Reactivate' : 'Suspend'"></button>
+                      </td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+              <div class="ef-empty" x-show="!adminCompanies.length">No companies yet.</div>
+            </div>
+          </div>
+        </template>
+
+        <template x-if="activeTab === 'pricing'">
+          <div>
+            <h2 class="ef-display">Platform Settings</h2>
+            <p style="color:var(--ef-ink-faint);font-size:13px;">Per-property price, activation fee, trial length, Airbnb revenue-share %, and everything else configurable here.</p>
+            <div class="ef-card">
+              <table class="ef-table">
+                <tbody>
+                  <template x-for="s in adminPricing.settings" :key="s.key">
+                    <tr><td x-text="s.key"></td>
+                      <td><input class="ef-input" x-model="s.value" style="width:110px"></td>
+                      <td><button class="ef-btn ef-btn-outline" @click="saveSetting(s)">Save</button></td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </template>
+
+        <template x-if="activeTab === 'integrations'">
+          <div>
+            <h2 class="ef-display">Integration Marketplace</h2>
+            <p style="color:var(--ef-ink-faint);font-size:13px;">Enable, configure, and swap any third-party provider without a code change. Only Paystack is wired to live checkout today — everything else is placeholder/test scaffolding until real credentials are entered.</p>
+            <template x-for="cat in integrationCategories" :key="cat.key">
+              <div style="margin-top:20px;">
+                <h3 x-text="cat.label"></h3>
+                <div class="ef-card" x-show="!(adminIntegrationsByCategory[cat.key] || []).length"><div class="ef-empty">No providers in this category.</div></div>
+                <template x-for="row in (adminIntegrationsByCategory[cat.key] || [])" :key="row.id">
+                  <div class="ef-card">
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                      <div>
+                        <strong x-text="row.display_name"></strong>
+                        <span class="ef-badge ef-badge-neutral" x-show="row.region" x-text="row.region"></span>
+                        <span class="ef-badge ef-badge-neutral" x-show="row.country_code" x-text="row.country_code"></span>
+                        <span class="ef-badge" :class="row.mode === 'live' ? 'ef-badge-emerald' : 'ef-badge-gold'" x-text="row.mode"></span>
+                        <span class="ef-badge ef-badge-gold" x-show="row.is_default">default</span>
+                      </div>
+                      <label><input type="checkbox" x-model="row.enabled"> Enabled</label>
+                    </div>
+                    <div class="ef-grid ef-grid-2" style="margin-top:10px;">
+                      <div class="ef-field"><label class="ef-label">Base URL</label><input class="ef-input" x-model="row.base_url"></div>
+                      <div class="ef-field"><label class="ef-label">Mode</label>
+                        <select class="ef-select" x-model="row.mode"><option value="test">test</option><option value="live">live</option></select>
+                      </div>
+                      <div class="ef-field"><label class="ef-label">API Key <span class="ef-badge ef-badge-emerald" x-show="row.has_api_key" style="font-size:10px;">set</span></label><input class="ef-input" type="password" x-model="row.api_key" placeholder="Leave blank to keep current value"></div>
+                      <div class="ef-field"><label class="ef-label">Secret Key <span class="ef-badge ef-badge-emerald" x-show="row.has_secret_key" style="font-size:10px;">set</span></label><input class="ef-input" type="password" x-model="row.secret_key" placeholder="Leave blank to keep current value"></div>
+                      <div class="ef-field"><label class="ef-label">Webhook URL</label><input class="ef-input" x-model="row.webhook_url"></div>
+                      <div class="ef-field"><label class="ef-label">Callback URL</label><input class="ef-input" x-model="row.callback_url"></div>
+                    </div>
+                    <div style="display:flex;gap:8px;align-items:center;">
+                      <button class="ef-btn ef-btn-outline" @click="saveIntegration(row)">Save</button>
+                      <label style="font-size:13px;"><input type="checkbox" x-model="row.is_default"> Default for this category</label>
+                    </div>
+                  </div>
+                </template>
+              </div>
+            </template>
+          </div>
+        </template>
+
+        <template x-if="activeTab === 'transactions'">
+          <div>
+            <h2 class="ef-display">Transactions</h2>
+            <div class="ef-card">
+              <table class="ef-table">
+                <thead><tr><th>Company</th><th>Type</th><th>Amount (KES)</th><th>Status</th><th>Reference</th><th>Date</th></tr></thead>
+                <tbody>
+                  <template x-for="tx in adminTransactions" :key="tx.id">
+                    <tr><td x-text="tx.company_name"></td><td x-text="tx.payment_type"></td><td x-text="tx.amount_kes"></td>
+                      <td><span class="ef-badge" :class="tx.status==='success' ? 'ef-badge-emerald' : (tx.status==='failed' ? 'ef-badge-rose' : 'ef-badge-gold')" x-text="tx.status"></span></td>
+                      <td class="ef-mono" style="font-size:12px" x-text="tx.provider_reference"></td><td x-text="tx.created_at?.slice(0,10)"></td></tr>
+                  </template>
+                </tbody>
+              </table>
+              <div class="ef-empty" x-show="!adminTransactions.length">No transactions yet.</div>
+            </div>
+          </div>
+        </template>
+
+        <template x-if="activeTab === 'tickets'">
+          <div>
+            <h2 class="ef-display">Support Tickets</h2>
+            <template x-for="t in adminTickets" :key="t.id">
+              <div class="ef-card">
+                <div style="display:flex;justify-content:space-between;">
+                  <strong x-text="t.subject"></strong>
+                  <span class="ef-badge ef-badge-neutral" x-text="t.status"></span>
+                </div>
+                <p style="color:var(--ef-ink-soft);font-size:13px;" x-text="t.company_name + ' — ' + t.message"></p>
+                <div style="display:flex;gap:8px;">
+                  <input class="ef-input" x-model="ticketReplies[t.id]" placeholder="Reply…">
+                  <button class="ef-btn ef-btn-outline" @click="replyTicket(t, false)">Reply</button>
+                  <button class="ef-btn ef-btn-primary" @click="replyTicket(t, true)">Reply &amp; Resolve</button>
+                </div>
+              </div>
+            </template>
+            <div class="ef-empty" x-show="!adminTickets.length">No support tickets.</div>
+          </div>
+        </template>
+
+        <template x-if="activeTab === 'announce'">
+          <div>
+            <h2 class="ef-display">Post an Announcement</h2>
+            <div class="ef-card">
+              <form @submit.prevent="createAnnouncementAdmin()">
+                <div class="ef-field"><label class="ef-label">Title</label><input class="ef-input" x-model="announceForm.title" required></div>
+                <div class="ef-field"><label class="ef-label">Body</label><textarea class="ef-textarea" rows="4" x-model="announceForm.body" required></textarea></div>
+                <div class="ef-field">
+                  <label class="ef-label">Audience</label>
+                  <select class="ef-select" x-model="announceForm.audience">
+                    <option value="all">All companies</option>
+                    <option value="individual_landlord">Individual landlords</option>
+                    <option value="agency">Agencies</option>
+                  </select>
+                </div>
+                <button class="ef-btn ef-btn-primary" :disabled="busy">Publish</button>
+              </form>
+            </div>
+          </div>
+        </template>
+
+        <template x-if="activeTab === 'audit'">
+          <div>
+            <h2 class="ef-display">Audit Log</h2>
+            <div class="ef-card">
+              <table class="ef-table">
+                <thead><tr><th>Action</th><th>Company</th><th>Actor</th><th>When</th></tr></thead>
+                <tbody>
+                  <template x-for="a in adminAuditLogs" :key="a.id">
+                    <tr><td x-text="a.action"></td><td x-text="a.company_name ?? '—'"></td><td x-text="a.actor_email ?? '—'"></td><td x-text="a.created_at?.slice(0,19).replace('T',' ')"></td></tr>
+                  </template>
+                </tbody>
+              </table>
+              <div class="ef-empty" x-show="!adminAuditLogs.length">No audit events yet.</div>
+            </div>
+          </div>
+        </template>
+
+      </div>
+    </div>
+  </div>
+</template>
+
+<!-- ================= MODALS ================= -->
+<div class="ef-modal-backdrop" x-show="modal" x-cloak @click.self="modal=null">
+  <div class="ef-modal" x-show="modal" @click.stop>
+
+    <template x-if="modal === 'newProperty'">
+      <form @submit.prevent="createProperty()">
+        <h3 style="margin-top:0">Add property</h3>
+        <div class="ef-field"><label class="ef-label">Name</label><input class="ef-input" x-model="form.name" required></div>
+        <div class="ef-field"><label class="ef-label">Address</label><input class="ef-input" x-model="form.address"></div>
+        <div class="ef-field"><label class="ef-label">City</label><input class="ef-input" x-model="form.city"></div>
+        <div class="ef-field"><label class="ef-label">Category</label>
+          <select class="ef-select" x-model="form.propertyCategory">
+            <option value="residential">Residential</option><option value="commercial">Commercial</option><option value="mixed_use">Mixed use</option>
+          </select>
+        </div>
+        <div style="display:flex;gap:8px;"><button class="ef-btn ef-btn-primary" :disabled="busy">Save</button><button type="button" class="ef-btn ef-btn-outline" @click="modal=null">Cancel</button></div>
+      </form>
+    </template>
+
+    <template x-if="modal === 'newUnitType'">
+      <form @submit.prevent="createUnitType()">
+        <h3 style="margin-top:0">Add unit type</h3>
+        <p style="font-size:13px;color:var(--ef-ink-faint);margin-top:-8px;">Defines the type and immediately creates the units for it.</p>
+        <div class="ef-field"><label class="ef-label">Name</label><input class="ef-input" x-model="form.name" required placeholder="e.g. 1 Bedroom - Block A"></div>
+        <div class="ef-field"><label class="ef-label">Pricing category</label>
+          <select class="ef-select" x-model="form.pricingCategory">
+            <option value="single_room">Single Room</option><option value="bedsitter_studio">Bedsitter/Studio</option>
+            <option value="one_bedroom">One Bedroom</option><option value="two_bedroom">Two Bedroom</option>
+            <option value="three_bedroom">Three Bedroom</option><option value="four_bedroom">Four Bedroom</option>
+            <option value="commercial">Commercial</option><option value="custom">Custom</option>
+          </select>
+        </div>
+        <div class="ef-field"><label class="ef-label">Bedrooms</label><input class="ef-input" type="number" min="0" x-model.number="form.bedrooms"></div>
+        <div class="ef-field"><label class="ef-label">Property</label>
+          <select class="ef-select" x-model="form.propertyId" required><template x-for="p in properties" :key="p.id"><option :value="p.id" x-text="p.name"></option></template></select>
+        </div>
+        <div class="ef-grid ef-grid-2">
+          <div class="ef-field"><label class="ef-label">Number of units</label><input class="ef-input" type="number" min="1" max="500" x-model.number="form.quantity" required></div>
+          <div class="ef-field"><label class="ef-label">Starting unit number</label><input class="ef-input" type="number" min="1" x-model.number="form.startingNumber"></div>
+        </div>
+        <div class="ef-field"><label class="ef-label">Unit number prefix (optional)</label><input class="ef-input" x-model="form.unitNumberPrefix" placeholder="e.g. A"></div>
+        <div class="ef-grid ef-grid-2">
+          <div class="ef-field"><label class="ef-label">Monthly rent (KES)</label><input class="ef-input" type="number" x-model.number="form.monthlyRent" required></div>
+          <div class="ef-field"><label class="ef-label">Deposit (KES)</label><input class="ef-input" type="number" x-model.number="form.depositKes"></div>
+        </div>
+        <div style="display:flex;gap:8px;"><button class="ef-btn ef-btn-primary" :disabled="busy">Create type &amp; units</button><button type="button" class="ef-btn ef-btn-outline" @click="modal=null">Cancel</button></div>
+      </form>
+    </template>
+
+    <template x-if="modal === 'newBulkUnits'">
+      <form @submit.prevent="createBulkUnits()">
+        <h3 style="margin-top:0">Add units — <span x-text="form.unitTypeName"></span></h3>
+        <div class="ef-field"><label class="ef-label">Property</label>
+          <select class="ef-select" x-model="form.propertyId" required><template x-for="p in properties" :key="p.id"><option :value="p.id" x-text="p.name"></option></template></select>
+        </div>
+        <div class="ef-grid ef-grid-2">
+          <div class="ef-field"><label class="ef-label">Number of units</label><input class="ef-input" type="number" min="1" max="500" x-model.number="form.quantity" required></div>
+          <div class="ef-field"><label class="ef-label">Starting unit number</label><input class="ef-input" type="number" min="1" x-model.number="form.startingNumber"></div>
+        </div>
+        <div class="ef-field"><label class="ef-label">Unit number prefix (optional)</label><input class="ef-input" x-model="form.unitNumberPrefix" placeholder="e.g. A"></div>
+        <div class="ef-grid ef-grid-2">
+          <div class="ef-field"><label class="ef-label">Monthly rent (KES)</label><input class="ef-input" type="number" x-model.number="form.monthlyRent" required></div>
+          <div class="ef-field"><label class="ef-label">Deposit (KES)</label><input class="ef-input" type="number" x-model.number="form.depositKes"></div>
+        </div>
+        <div style="display:flex;gap:8px;"><button class="ef-btn ef-btn-primary" :disabled="busy">Create units</button><button type="button" class="ef-btn ef-btn-outline" @click="modal=null">Cancel</button></div>
+      </form>
+    </template>
+
+    <template x-if="modal === 'newUnit'">
+      <form @submit.prevent="createUnit()">
+        <h3 style="margin-top:0">Add single unit</h3>
+        <div class="ef-field"><label class="ef-label">Property</label>
+          <select class="ef-select" x-model="form.propertyId" required><template x-for="p in properties" :key="p.id"><option :value="p.id" x-text="p.name"></option></template></select>
+        </div>
+        <div class="ef-field"><label class="ef-label">Unit type</label>
+          <select class="ef-select" x-model="form.unitTypeId" required><template x-for="ut in unitTypes" :key="ut.id"><option :value="ut.id" x-text="ut.name"></option></template></select>
+        </div>
+        <div class="ef-field"><label class="ef-label">Unit number</label><input class="ef-input" x-model="form.unitNumber" required></div>
+        <div class="ef-grid ef-grid-2">
+          <div class="ef-field"><label class="ef-label">Monthly rent (KES)</label><input class="ef-input" type="number" x-model.number="form.monthlyRent"></div>
+          <div class="ef-field"><label class="ef-label">Deposit (KES)</label><input class="ef-input" type="number" x-model.number="form.depositKes"></div>
+        </div>
+        <div style="display:flex;gap:8px;"><button class="ef-btn ef-btn-primary" :disabled="busy">Save</button><button type="button" class="ef-btn ef-btn-outline" @click="modal=null">Cancel</button></div>
+      </form>
+    </template>
+
+    <template x-if="modal === 'newTenant'">
+      <form @submit.prevent="createTenant()">
+        <h3 style="margin-top:0">Add tenant</h3>
+        <div class="ef-field"><label class="ef-label">Full name</label><input class="ef-input" x-model="form.fullName" required></div>
+        <div class="ef-field"><label class="ef-label">Phone</label><input class="ef-input" x-model="form.phone"></div>
+        <div class="ef-field"><label class="ef-label">Email</label><input class="ef-input" x-model="form.email"></div>
+        <div class="ef-field"><label class="ef-label">National ID</label><input class="ef-input" x-model="form.nationalId"></div>
+        <div style="display:flex;gap:8px;"><button class="ef-btn ef-btn-primary" :disabled="busy">Save</button><button type="button" class="ef-btn ef-btn-outline" @click="modal=null">Cancel</button></div>
+      </form>
+    </template>
+
+    <template x-if="modal === 'newLease'">
+      <form @submit.prevent="createLease()">
+        <h3 style="margin-top:0">New lease</h3>
+        <div class="ef-field"><label class="ef-label">Unit (vacant)</label>
+          <select class="ef-select" x-model="form.unitId" required>
+            <template x-for="u in units.filter(u => u.status === 'vacant')" :key="u.id"><option :value="u.id" x-text="u.unit_number + ' — ' + u.property_name"></option></template>
+          </select>
+        </div>
+        <div class="ef-field"><label class="ef-label">Tenant</label>
+          <select class="ef-select" x-model="form.tenantId" required><template x-for="t in tenants" :key="t.id"><option :value="t.id" x-text="t.full_name"></option></template></select>
+        </div>
+        <div class="ef-field"><label class="ef-label">Start date</label><input class="ef-input" type="date" x-model="form.startDate" required></div>
+        <div class="ef-field"><label class="ef-label">Monthly rent (KES)</label><input class="ef-input" type="number" x-model.number="form.monthlyRent" required></div>
+        <div class="ef-field"><label class="ef-label">Rent due day of month (1–28)</label><input class="ef-input" type="number" min="1" max="28" x-model.number="form.rentDueDay"></div>
+        <div style="display:flex;gap:8px;"><button class="ef-btn ef-btn-primary" :disabled="busy">Save</button><button type="button" class="ef-btn ef-btn-outline" @click="modal=null">Cancel</button></div>
+      </form>
+    </template>
+
+    <template x-if="modal === 'newRentPayment'">
+      <form @submit.prevent="createRentPayment()">
+        <h3 style="margin-top:0">Record rent payment</h3>
+        <div class="ef-field"><label class="ef-label">Lease</label>
+          <select class="ef-select" x-model="form.leaseId" required>
+            <template x-for="l in leases.filter(l => l.status === 'active')" :key="l.id"><option :value="l.id" x-text="l.unit_number + ' — ' + l.tenant_name"></option></template>
+          </select>
+        </div>
+        <div class="ef-field"><label class="ef-label">Period (month)</label><input class="ef-input" type="date" x-model="form.periodMonth" required></div>
+        <div class="ef-field"><label class="ef-label">Amount (KES)</label><input class="ef-input" type="number" x-model.number="form.amountKes" required></div>
+        <div class="ef-field"><label class="ef-label">Status</label>
+          <select class="ef-select" x-model="form.status"><option value="paid">Paid</option><option value="pending">Pending</option><option value="overdue">Overdue</option></select>
+        </div>
+        <div style="display:flex;gap:8px;"><button class="ef-btn ef-btn-primary" :disabled="busy">Save</button><button type="button" class="ef-btn ef-btn-outline" @click="modal=null">Cancel</button></div>
+      </form>
+    </template>
+
+    <template x-if="modal === 'newMaintenance'">
+      <form @submit.prevent="createMaintenance()">
+        <h3 style="margin-top:0">New maintenance request</h3>
+        <div class="ef-field"><label class="ef-label">Unit</label>
+          <select class="ef-select" x-model="form.unitId" required><template x-for="u in units" :key="u.id"><option :value="u.id" x-text="u.unit_number + ' — ' + u.property_name"></option></template></select>
+        </div>
+        <div class="ef-field"><label class="ef-label">Title</label><input class="ef-input" x-model="form.title" required></div>
+        <div class="ef-field"><label class="ef-label">Description</label><textarea class="ef-textarea" x-model="form.description"></textarea></div>
+        <div class="ef-field"><label class="ef-label">Priority</label>
+          <select class="ef-select" x-model="form.priority"><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option><option value="urgent">Urgent</option></select>
+        </div>
+        <div style="display:flex;gap:8px;"><button class="ef-btn ef-btn-primary" :disabled="busy">Save</button><button type="button" class="ef-btn ef-btn-outline" @click="modal=null">Cancel</button></div>
+      </form>
+    </template>
+
+    <template x-if="modal === 'newEmployee'">
+      <form @submit.prevent="createEmployee()">
+        <h3 style="margin-top:0">Invite employee</h3>
+        <div class="ef-field"><label class="ef-label">Email</label><input class="ef-input" type="email" x-model="form.email" required></div>
+        <div class="ef-field"><label class="ef-label">Full name</label><input class="ef-input" x-model="form.fullName"></div>
+        <div class="ef-field"><label class="ef-label">Role</label>
+          <select class="ef-select" x-model="form.roleId" required><template x-for="r in roles" :key="r.id"><option :value="r.id" x-text="r.name"></option></template></select>
+        </div>
+        <div style="display:flex;gap:8px;"><button class="ef-btn ef-btn-primary" :disabled="busy">Send invite</button><button type="button" class="ef-btn ef-btn-outline" @click="modal=null">Cancel</button></div>
+      </form>
+    </template>
+
+    <template x-if="modal === 'newRole'">
+      <form @submit.prevent="createRole()">
+        <h3 style="margin-top:0">Custom role</h3>
+        <div class="ef-field"><label class="ef-label">Name</label><input class="ef-input" x-model="form.name" required></div>
+        <div class="ef-field"><label class="ef-label">Permissions (JSON, optional)</label><textarea class="ef-textarea ef-mono" x-model="form.permissionsJson" placeholder='{"maintenance": true}'></textarea></div>
+        <div style="display:flex;gap:8px;"><button class="ef-btn ef-btn-primary" :disabled="busy">Save</button><button type="button" class="ef-btn ef-btn-outline" @click="modal=null">Cancel</button></div>
+      </form>
+    </template>
+
+    <template x-if="modal === 'newOwner'">
+      <form @submit.prevent="createOwner()">
+        <h3 style="margin-top:0">Add property owner</h3>
+        <div class="ef-field"><label class="ef-label">Name</label><input class="ef-input" x-model="form.name" required></div>
+        <div class="ef-field"><label class="ef-label">Email</label><input class="ef-input" x-model="form.email"></div>
+        <div class="ef-field"><label class="ef-label">Phone</label><input class="ef-input" x-model="form.phone"></div>
+        <div class="ef-field"><label class="ef-label">Commission %</label><input class="ef-input" type="number" x-model.number="form.commissionPct"></div>
+        <div style="display:flex;gap:8px;"><button class="ef-btn ef-btn-primary" :disabled="busy">Save</button><button type="button" class="ef-btn ef-btn-outline" @click="modal=null">Cancel</button></div>
+      </form>
+    </template>
+
+    <template x-if="modal === 'ownerStatement'">
+      <div>
+        <h3 style="margin-top:0">Owner statement — <span x-text="statement?.owner?.name"></span></h3>
+        <p><strong>Month:</strong> <span x-text="statement?.month?.slice(0,7)"></span></p>
+        <p><strong>Gross rent:</strong> KES <span x-text="statement?.grossRentKes"></span></p>
+        <p><strong>Commission (<span x-text="statement?.owner?.commissionPct"></span>%):</strong> KES <span x-text="statement?.commissionKes"></span></p>
+        <p><strong>Net to owner:</strong> KES <span x-text="statement?.netToOwnerKes"></span></p>
+        <button class="ef-btn ef-btn-outline" @click="modal=null">Close</button>
+      </div>
+    </template>
+
+    <template x-if="modal === 'newTicket'">
+      <form @submit.prevent="createTicket()">
+        <h3 style="margin-top:0">New support ticket</h3>
+        <div class="ef-field"><label class="ef-label">Subject</label><input class="ef-input" x-model="form.subject" required></div>
+        <div class="ef-field"><label class="ef-label">Message</label><textarea class="ef-textarea" x-model="form.message" required></textarea></div>
+        <div class="ef-field"><label class="ef-label">Priority</label>
+          <select class="ef-select" x-model="form.priority"><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option><option value="urgent">Urgent</option></select>
+        </div>
+        <div style="display:flex;gap:8px;"><button class="ef-btn ef-btn-primary" :disabled="busy">Submit</button><button type="button" class="ef-btn ef-btn-outline" @click="modal=null">Cancel</button></div>
+      </form>
+    </template>
+
+    <template x-if="modal === 'newCompanyAdmin'">
+      <form @submit.prevent="registerCompanyAdmin()">
+        <h3 style="margin-top:0">Register company</h3>
+        <div class="ef-field"><label class="ef-label">Company name</label><input class="ef-input" x-model="form.name" required></div>
+        <div class="ef-field"><label class="ef-label">Type</label>
+          <select class="ef-select" x-model="form.companyType"><option value="individual_landlord">Individual Landlord</option><option value="agency">Agency</option><option value="airbnb_host">Airbnb Host</option></select>
+        </div>
+        <div class="ef-field"><label class="ef-label">Owner email</label><input class="ef-input" type="email" x-model="form.ownerEmail" required></div>
+        <div class="ef-field"><label class="ef-label">Owner name</label><input class="ef-input" x-model="form.ownerName"></div>
+        <div class="ef-field"><label class="ef-label">Phone</label><input class="ef-input" x-model="form.phone"></div>
+        <div class="ef-field"><label><input type="checkbox" x-model="form.activateImmediately"> Activate immediately (skip payment)</label></div>
+        <div style="display:flex;gap:8px;"><button class="ef-btn ef-btn-primary" :disabled="busy">Register</button><button type="button" class="ef-btn ef-btn-outline" @click="modal=null">Cancel</button></div>
+      </form>
+    </template>
+
+    <template x-if="modal === 'newBooking'">
+      <form @submit.prevent="createBooking()">
+        <h3 style="margin-top:0">New Airbnb booking</h3>
+        <div class="ef-field"><label class="ef-label">Unit (Airbnb-enabled property)</label>
+          <select class="ef-select" x-model="form.unitId" required>
+            <template x-for="u in units.filter(u => u.airbnb_enabled)" :key="u.id"><option :value="u.id" x-text="u.unit_number + ' — ' + u.property_name"></option></template>
+          </select>
+        </div>
+        <div class="ef-field"><label class="ef-label">Guest name</label><input class="ef-input" x-model="form.guestName" required></div>
+        <div class="ef-field"><label class="ef-label">Guest phone</label><input class="ef-input" x-model="form.guestPhone"></div>
+        <div class="ef-field"><label class="ef-label">Guest email</label><input class="ef-input" x-model="form.guestEmail"></div>
+        <div class="ef-field"><label class="ef-label">Check-in</label><input class="ef-input" type="date" x-model="form.checkIn" required></div>
+        <div class="ef-field"><label class="ef-label">Check-out</label><input class="ef-input" type="date" x-model="form.checkOut" required></div>
+        <div class="ef-field"><label class="ef-label">Nightly rate (KES)</label><input class="ef-input" type="number" x-model.number="form.nightlyRateKes" required></div>
+        <div style="display:flex;gap:8px;"><button class="ef-btn ef-btn-primary" :disabled="busy">Save</button><button type="button" class="ef-btn ef-btn-outline" @click="modal=null">Cancel</button></div>
+      </form>
+    </template>
+
+    <template x-if="modal === 'newHousekeeping'">
+      <form @submit.prevent="createHousekeeping()">
+        <h3 style="margin-top:0">Schedule housekeeping</h3>
+        <div class="ef-field"><label class="ef-label">Unit</label>
+          <select class="ef-select" x-model="form.unitId" required><template x-for="u in units.filter(u => u.airbnb_enabled)" :key="u.id"><option :value="u.id" x-text="u.unit_number + ' — ' + u.property_name"></option></template></select>
+        </div>
+        <div class="ef-field"><label class="ef-label">Task</label><input class="ef-input" x-model="form.task" placeholder="Turnover clean"></div>
+        <div class="ef-field"><label class="ef-label">Scheduled for</label><input class="ef-input" type="date" x-model="form.scheduledFor" required></div>
+        <div style="display:flex;gap:8px;"><button class="ef-btn ef-btn-primary" :disabled="busy">Save</button><button type="button" class="ef-btn ef-btn-outline" @click="modal=null">Cancel</button></div>
+      </form>
+    </template>
+
+    <template x-if="modal === 'newUtilityCharge'">
+      <form @submit.prevent="createUtilityCharge()">
+        <h3 style="margin-top:0">Add utility charge</h3>
+        <div class="ef-field"><label class="ef-label">Lease</label>
+          <select class="ef-select" x-model="form.leaseId" required>
+            <template x-for="l in leases.filter(l => l.status === 'active')" :key="l.id"><option :value="l.id" x-text="l.unit_number + ' — ' + l.tenant_name"></option></template>
+          </select>
+        </div>
+        <div class="ef-field"><label class="ef-label">Utility type</label>
+          <select class="ef-select" x-model="form.utilityType">
+            <option value="water">Water</option><option value="electricity">Electricity</option><option value="gas">Gas</option>
+            <option value="sewer">Sewer</option><option value="waste">Waste</option><option value="internet">Internet</option><option value="other">Other</option>
+          </select>
+        </div>
+        <div class="ef-field"><label class="ef-label">Amount (KES)</label><input class="ef-input" type="number" x-model.number="form.amountKes" required></div>
+        <div class="ef-field"><label class="ef-label">Period (month)</label><input class="ef-input" type="date" x-model="form.periodMonth" required></div>
+        <div style="display:flex;gap:8px;"><button class="ef-btn ef-btn-primary" :disabled="busy">Save</button><button type="button" class="ef-btn ef-btn-outline" @click="modal=null">Cancel</button></div>
+      </form>
+    </template>
+
+    <template x-if="modal === 'newPayoutAccount'">
+      <form @submit.prevent="createPayoutAccount()">
+        <h3 style="margin-top:0">Add payout account</h3>
+        <div class="ef-field"><label class="ef-label">Method</label>
+          <select class="ef-select" x-model="form.method">
+            <option value="bank_account">Bank Account</option><option value="mobile_money">Mobile Money</option><option value="digital_wallet">Digital Wallet</option>
+          </select>
+        </div>
+        <div class="ef-field"><label class="ef-label">Label</label><input class="ef-input" x-model="form.label" placeholder="e.g. Equity Bank, M-Pesa Till"></div>
+        <div class="ef-field"><label class="ef-label">Account number / phone</label><input class="ef-input" x-model="form.accountNumber"></div>
+        <div class="ef-field"><label class="ef-label">Account name</label><input class="ef-input" x-model="form.accountName"></div>
+        <div class="ef-field"><label class="ef-label">Currency</label><input class="ef-input" x-model="form.currency" placeholder="KES"></div>
+        <div class="ef-field"><label><input type="checkbox" x-model="form.isPrimary"> Set as primary</label></div>
+        <div style="display:flex;gap:8px;"><button class="ef-btn ef-btn-primary" :disabled="busy">Save</button><button type="button" class="ef-btn ef-btn-outline" @click="modal=null">Cancel</button></div>
+      </form>
+    </template>
+
+  </div>
+</div>
+
+<script>
+async function api(method, url, body) {
+  const opts = { method, headers: {} };
+  if (body !== undefined) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
+  const res = await fetch(url, opts);
+  let data = null;
+  try { data = await res.json(); } catch (e) {}
+  if (!res.ok) throw new Error((data && data.error) || ('Request failed (' + res.status + ')'));
+  return data;
+}
+
+function app() {
+  return {
+    loading: true, busy: false, error: '', success: '',
+    me: null, view: 'dashboard', activeTab: 'overview', modal: null, form: {},
+    theme: (function () { try { return localStorage.getItem('nf-theme') === 'glass' ? 'glass' : 'neumorphic'; } catch (e) { return 'neumorphic'; } })(),
+
+    regStep: 1,
+    regCompany: { name: '', companyType: 'individual_landlord', email: '', phone: '', address: '' },
+    regProperty: { name: '', address: '', city: '' },
+    regUnitType: { name: '', pricingCategory: 'one_bedroom', bedrooms: 1 },
+    regUnitTypes: [],
+    regBilling: { billingModel: 'per_property', billingCycle: 'monthly' },
+
+    licenceStatus: null, manualCode: '',
+
+    overview: null, properties: [], unitTypes: [], units: [], tenants: [], leases: [],
+    rentPayments: [], maintenanceRequests: [], employees: [], roles: [], owners: [],
+    subscription: null, subCurrent: null, autoDisbursement: false,
+    supportTickets: [], announcements: [], companyForm: {}, statement: null,
+    airbnbBookings: [], housekeepingTasks: [], airbnbDashboard: null,
+    utilityCharges: [], payoutAccounts: [],
+    loadedTabs: {},
+
+    adminOverview: null, adminCompanies: [], adminPricing: { fixedPlans: [], unitPricing: [], settings: [] },
+    adminTransactions: [], adminTickets: [], adminAuditLogs: [], announceForm: { title: '', body: '', audience: 'all' },
+    ticketReplies: {}, adminIntegrations: [],
+    integrationCategories: [
+      { key: 'payment_gateway', label: 'Payment Gateways' },
+      { key: 'smart_meter', label: 'Smart Meters' },
+      { key: 'sms', label: 'SMS Providers' },
+      { key: 'email', label: 'Email Providers' },
+      { key: 'maps', label: 'Maps' },
+      { key: 'tax', label: 'Tax Services' },
+      { key: 'storage', label: 'Storage' },
+      { key: 'ai', label: 'AI Services' },
+      { key: 'analytics', label: 'Analytics' },
+      { key: 'identity_verification', label: 'Identity Verification' },
+    ],
+    get adminIntegrationsByCategory() {
+      const out = {};
+      for (const row of this.adminIntegrations) {
+        (out[row.category] = out[row.category] || []).push(row);
+      }
+      return out;
+    },
+
+    fmt(n) { return (Number(n) || 0).toLocaleString(); },
+
+    async init() {
+      const s = await hatchable.auth.getSession();
+      if (!s || !s.user) { location.href = '/login?next=/app.html'; return; }
+
+      try { this.me = await api('GET', '/api/me'); }
+      catch (e) { this.error = e.message; this.loading = false; return; }
+
+      if (this.me.needsCompanyRegistration) { this.view = 'register'; this.loading = false; return; }
+
+      if (this.me.platformRole) {
+        this.view = 'admin';
+        await this.loadAdminOverview();
+        this.loading = false;
+        return;
+      }
+
+      const params = new URLSearchParams(location.search);
+
+      if (this.me.companyStatus !== 'active') {
+        this.view = 'activate';
+        await this.loadLicenceStatus();
+        if (params.get('view') === 'activate' && params.get('reference')) {
+          await this.confirmActivation(params.get('reference'));
+        }
+        this.loading = false;
+        return;
+      }
+
+      this.view = 'dashboard';
+      this.companyForm = { name: this.me.companyName, email: '', phone: '', address: '' };
+      await this.loadOverview();
+      if (params.get('tab') === 'billing') {
+        this.activeTab = 'billing';
+        await this.loadBilling();
+        if (params.get('reference')) {
+          try { await api('POST', '/api/subscription/pay/verify', { reference: params.get('reference') }); this.success = 'Payment confirmed.'; await this.loadBilling(); }
+          catch (e) { this.error = e.message; }
+        }
+      }
+      this.loading = false;
+    },
+
+    async signOut() { await hatchable.auth.signOut(); location.href = '/'; },
+
+    toggleTheme() {
+      this.theme = this.theme === 'glass' ? 'neumorphic' : 'glass';
+      try { localStorage.setItem('nf-theme', this.theme); } catch (e) {}
+      document.documentElement.setAttribute('data-theme', this.theme === 'glass' ? 'glass' : '');
+    },
+
+    openModal(name) {
+      this.error = '';
+      const today = new Date().toISOString().slice(0, 10);
+      const defaults = {
+        newUnitType: () => ({ propertyId: this.properties[0]?.id, pricingCategory: 'one_bedroom', bedrooms: 1, quantity: 1, startingNumber: 1, monthlyRent: 0, depositKes: 0 }),
+        newBulkUnits: () => ({ propertyId: this.properties[0]?.id, quantity: 1, startingNumber: 1, monthlyRent: 0, depositKes: 0 }),
+        newUnit: () => ({ propertyId: this.properties[0]?.id, unitTypeId: this.unitTypes[0]?.id }),
+        newLease: () => ({ unitId: this.units.find(u => u.status === 'vacant')?.id, tenantId: this.tenants[0]?.id, startDate: today, rentDueDay: 1 }),
+        newRentPayment: () => ({ leaseId: this.leases.find(l => l.status === 'active')?.id, status: 'paid', periodMonth: today }),
+        newMaintenance: () => ({ unitId: this.units[0]?.id, priority: 'normal' }),
+        newEmployee: () => ({ roleId: this.roles[0]?.id }),
+        newBooking: () => ({ unitId: this.units.filter(u => u.airbnb_enabled)[0]?.id }),
+        newHousekeeping: () => ({ unitId: this.units.filter(u => u.airbnb_enabled)[0]?.id, scheduledFor: today }),
+        newUtilityCharge: () => ({ leaseId: this.leases.find(l => l.status === 'active')?.id, utilityType: 'water', periodMonth: today }),
+      };
+      this.form = defaults[name] ? defaults[name]() : {};
+      this.modal = name;
+    },
+
+    // ---------- registration wizard ----------
+    async submitCompany() {
+      this.busy = true; this.error = '';
+      try { await api('POST', '/api/company/register', this.regCompany); this.regStep = 2; }
+      catch (e) { this.error = e.message; }
+      this.busy = false;
+    },
+    async submitProperty() {
+      this.busy = true; this.error = '';
+      try { await api('POST', '/api/properties/create', this.regProperty); this.regStep = 3; }
+      catch (e) { this.error = e.message; }
+      this.busy = false;
+    },
+    async addUnitTypeWizard() {
+      this.busy = true; this.error = '';
+      try {
+        const r = await api('POST', '/api/unit-types/create', this.regUnitType);
+        this.regUnitTypes.push(r.unitType);
+        this.regUnitType = { name: '', pricingCategory: 'one_bedroom', bedrooms: 1 };
+      } catch (e) { this.error = e.message; }
+      this.busy = false;
+    },
+    async submitBillingPlan() {
+      this.busy = true; this.error = '';
+      try {
+        await api('POST', '/api/subscription/select', this.regBilling);
+        this.me = await api('GET', '/api/me');
+        this.view = 'activate';
+        await this.loadLicenceStatus();
+      } catch (e) { this.error = e.message; }
+      this.busy = false;
+    },
+
+    // ---------- activation ----------
+    async loadLicenceStatus() { this.licenceStatus = await api('GET', '/api/licence/status'); },
+    async payActivation() {
+      this.busy = true; this.error = '';
+      try { const r = await api('POST', '/api/licence/activate/init'); location.href = r.authorizationUrl; }
+      catch (e) { this.error = e.message; this.busy = false; }
+    },
+    async confirmActivation(reference) {
+      try { await api('POST', '/api/licence/activate/verify', { reference }); this.success = 'Payment confirmed — account activated!'; await this.loadLicenceStatus(); }
+      catch (e) { this.error = e.message; }
+    },
+    async verifyManualCode() {
+      this.busy = true; this.error = '';
+      try { await api('POST', '/api/licence/verify-code', { code: this.manualCode }); this.success = 'Activated!'; await this.loadLicenceStatus(); }
+      catch (e) { this.error = e.message; }
+      this.busy = false;
+    },
+    async resendLicence() {
+      this.busy = true;
+      try { const r = await api('POST', '/api/licence/resend'); this.success = 'Licence resent to ' + r.sentTo; }
+      catch (e) { this.error = e.message; }
+      this.busy = false;
+    },
+
+    // ---------- dashboard tab loading ----------
+    async setTab(tab) {
+      this.activeTab = tab; this.error = ''; this.success = '';
+      if (this.loadedTabs[tab]) return;
+      this.loadedTabs[tab] = true;
+      if (tab === 'overview') await this.loadOverview();
+      if (tab === 'properties') await this.loadProperties();
+      if (tab === 'airbnb') await this.loadAirbnb();
+      if (tab === 'tenants') await this.loadTenantsLeases();
+      if (tab === 'rent') await this.loadRentPayments();
+      if (tab === 'maintenance') await this.loadMaintenance();
+      if (tab === 'employees') await this.loadEmployeesRoles();
+      if (tab === 'owners') await this.loadOwners();
+      if (tab === 'billing') await this.loadBilling();
+      if (tab === 'support') await this.loadSupport();
+      if (tab === 'announcements') await this.loadAnnouncements();
+      if (tab === 'settings') await this.loadSettingsTab();
+      if (tab === 'companies') await this.loadAdminCompanies();
+      if (tab === 'pricing') await this.loadAdminPricing();
+      if (tab === 'integrations') await this.loadAdminIntegrations();
+      if (tab === 'transactions') await this.loadAdminTransactions();
+      if (tab === 'tickets') await this.loadAdminTickets();
+      if (tab === 'audit') await this.loadAdminAuditLogs();
+    },
+
+    async loadOverview() { this.overview = await api('GET', '/api/dashboard/summary'); },
+    async loadProperties() {
+      const [p, ut, u] = await Promise.all([api('GET', '/api/properties/list'), api('GET', '/api/unit-types/list'), api('GET', '/api/units/list')]);
+      this.properties = p.properties; this.unitTypes = ut.unitTypes; this.units = u.units;
+    },
+    async loadTenantsLeases() {
+      const [t, l] = await Promise.all([api('GET', '/api/tenants'), api('GET', '/api/leases')]);
+      this.tenants = t.tenants; this.leases = l.leases;
+      if (!this.units.length) this.units = (await api('GET', '/api/units/list')).units;
+    },
+    async loadRentPayments() {
+      const [rp, uc] = await Promise.all([api('GET', '/api/rent-payments'), api('GET', '/api/utility-charges')]);
+      this.rentPayments = rp.rentPayments; this.utilityCharges = uc.utilityCharges;
+    },
+    async loadAirbnb() {
+      const [b, h, d] = await Promise.all([api('GET', '/api/airbnb/bookings'), api('GET', '/api/airbnb/housekeeping'), api('GET', '/api/airbnb/dashboard')]);
+      this.airbnbBookings = b.bookings; this.housekeepingTasks = h.tasks; this.airbnbDashboard = d;
+      if (!this.units.length) this.units = (await api('GET', '/api/units/list')).units;
+    },
+    async loadSettingsTab() {
+      const [lic, pa] = await Promise.all([api('GET', '/api/licence/status'), api('GET', '/api/payout-accounts')]);
+      this.licenceStatus = lic; this.payoutAccounts = pa.payoutAccounts;
+    },
+    async loadMaintenance() {
+      this.maintenanceRequests = (await api('GET', '/api/maintenance')).maintenanceRequests;
+      if (!this.employees.length) this.employees = (await api('GET', '/api/employees')).employees;
+      if (!this.units.length) this.units = (await api('GET', '/api/units/list')).units;
+    },
+    async loadEmployeesRoles() {
+      const [e, r] = await Promise.all([api('GET', '/api/employees'), api('GET', '/api/roles')]);
+      this.employees = e.employees; this.roles = r.roles;
+    },
+    async loadOwners() { this.owners = (await api('GET', '/api/owners')).owners; },
+    async loadBilling() {
+      const [sub, cur] = await Promise.all([api('GET', '/api/subscription/select'), api('GET', '/api/subscription/current')]);
+      this.subscription = sub.subscription; this.subCurrent = cur;
+      this.autoDisbursement = (await api('GET', '/api/subscription/auto-disbursement')).autoDisbursement;
+    },
+    async loadSupport() { this.supportTickets = (await api('GET', '/api/support-tickets')).tickets; },
+    async loadAnnouncements() { this.announcements = (await api('GET', '/api/announcements')).announcements; },
+
+    async loadAdminOverview() { this.adminOverview = await api('GET', '/api/dashboard/summary'); },
+    async loadAdminCompanies() { this.adminCompanies = (await api('GET', '/api/admin/companies')).companies; },
+    async loadAdminPricing() { this.adminPricing = await api('GET', '/api/admin/pricing'); },
+    async loadAdminTransactions() { this.adminTransactions = (await api('GET', '/api/admin/transactions')).transactions; },
+    async loadAdminTickets() { this.adminTickets = (await api('GET', '/api/support-tickets')).tickets; },
+    async loadAdminAuditLogs() { this.adminAuditLogs = (await api('GET', '/api/admin/audit-logs')).auditLogs; },
+    async loadAdminIntegrations() { this.adminIntegrations = (await api('GET', '/api/admin/integrations')).integrations; },
+
+    // ---------- create/update actions ----------
+    async createProperty() { this.busy = true; try { await api('POST', '/api/properties/create', this.form); this.modal = null; this.success = 'Property added.'; await this.loadProperties(); } catch (e) { this.error = e.message; } this.busy = false; },
+    async createUnitType() {
+      this.busy = true;
+      try {
+        const r = await api('POST', '/api/unit-types/create', {
+          name: this.form.name, pricingCategory: this.form.pricingCategory, bedrooms: this.form.bedrooms,
+        });
+        await api('POST', '/api/units/bulk-create', {
+          propertyId: this.form.propertyId, unitTypeId: r.unitType.id, quantity: this.form.quantity,
+          startingNumber: this.form.startingNumber, unitNumberPrefix: this.form.unitNumberPrefix,
+          monthlyRent: this.form.monthlyRent, depositKes: this.form.depositKes,
+        });
+        this.modal = null;
+        this.success = 'Created "' + this.form.name + '" and ' + this.form.quantity + ' unit(s).';
+        await this.loadProperties();
+      } catch (e) { this.error = e.message; }
+      this.busy = false;
+    },
+    async createBulkUnits() {
+      this.busy = true;
+      try {
+        const r = await api('POST', '/api/units/bulk-create', {
+          propertyId: this.form.propertyId, unitTypeId: this.form.unitTypeId, quantity: this.form.quantity,
+          startingNumber: this.form.startingNumber, unitNumberPrefix: this.form.unitNumberPrefix,
+          monthlyRent: this.form.monthlyRent, depositKes: this.form.depositKes,
+        });
+        this.modal = null;
+        this.success = 'Created ' + r.count + ' unit(s).';
+        await this.loadProperties();
+      } catch (e) { this.error = e.message; }
+      this.busy = false;
+    },
+    async createUnit() { this.busy = true; try { await api('POST', '/api/units/create', this.form); this.modal = null; this.success = 'Unit added.'; await this.loadProperties(); } catch (e) { this.error = e.message; } this.busy = false; },
+    async updateUnitStatus(u) { try { await api('PUT', '/api/units/' + u.id, { status: u.status }); } catch (e) { this.error = e.message; } },
+    async togglePropertyAirbnb(p) { try { await api('PUT', '/api/properties/' + p.id, { airbnbEnabled: p.airbnb_enabled }); this.success = p.airbnb_enabled ? 'Airbnb enabled for ' + p.name + '.' : 'Airbnb disabled for ' + p.name + '.'; } catch (e) { this.error = e.message; } },
+    async createTenant() { this.busy = true; try { await api('POST', '/api/tenants', this.form); this.modal = null; this.success = 'Tenant added.'; await this.loadTenantsLeases(); } catch (e) { this.error = e.message; } this.busy = false; },
+    async createLease() { this.busy = true; try { await api('POST', '/api/leases', this.form); this.modal = null; this.success = 'Lease created.'; await this.loadTenantsLeases(); this.loadedTabs.properties = false; } catch (e) { this.error = e.message; } this.busy = false; },
+    async endLease(l) { try { await api('POST', '/api/leases/' + l.id + '/end', {}); this.success = 'Lease ended.'; await this.loadTenantsLeases(); } catch (e) { this.error = e.message; } },
+    async createRentPayment() { this.busy = true; try { await api('POST', '/api/rent-payments', this.form); this.modal = null; this.success = 'Payment recorded.'; await this.loadRentPayments(); } catch (e) { this.error = e.message; } this.busy = false; },
+    async createUtilityCharge() { this.busy = true; try { await api('POST', '/api/utility-charges', this.form); this.modal = null; this.success = 'Utility charge added.'; await this.loadRentPayments(); } catch (e) { this.error = e.message; } this.busy = false; },
+    async createBooking() { this.busy = true; try { await api('POST', '/api/airbnb/bookings', this.form); this.modal = null; this.success = 'Booking created.'; await this.loadAirbnb(); } catch (e) { this.error = e.message; } this.busy = false; },
+    async updateBookingStatus(b) { try { await api('PUT', '/api/airbnb/bookings/' + b.id + '/update', { status: b.status }); this.success = 'Booking updated.'; } catch (e) { this.error = e.message; } },
+    async createHousekeeping() { this.busy = true; try { await api('POST', '/api/airbnb/housekeeping', this.form); this.modal = null; this.success = 'Task scheduled.'; await this.loadAirbnb(); } catch (e) { this.error = e.message; } this.busy = false; },
+    async updateHousekeeping(h) { try { await api('PUT', '/api/airbnb/housekeeping/' + h.id + '/update', { status: h.status }); this.success = 'Task updated.'; } catch (e) { this.error = e.message; } },
+    async createPayoutAccount() {
+      this.busy = true;
+      try {
+        await api('POST', '/api/payout-accounts', {
+          method: this.form.method, label: this.form.label, currency: this.form.currency, isPrimary: this.form.isPrimary,
+          accountDetails: { accountNumber: this.form.accountNumber, accountName: this.form.accountName },
+        });
+        this.modal = null; this.success = 'Payout account added.'; await this.loadSettingsTab();
+      } catch (e) { this.error = e.message; }
+      this.busy = false;
+    },
+    async setPrimaryPayoutAccount(pa) { try { await api('PUT', '/api/payout-accounts/' + pa.id + '/update', { isPrimary: true }); this.success = 'Primary account updated.'; await this.loadSettingsTab(); } catch (e) { this.error = e.message; } },
+    async createMaintenance() { this.busy = true; try { await api('POST', '/api/maintenance', this.form); this.modal = null; this.success = 'Request created.'; await this.loadMaintenance(); } catch (e) { this.error = e.message; } this.busy = false; },
+    async updateMaintenance(m) { try { await api('PUT', '/api/maintenance/' + m.id + '/update', { status: m.status, assignedTo: m.assigned_to }); } catch (e) { this.error = e.message; } },
+    async createEmployee() { this.busy = true; try { await api('POST', '/api/employees', this.form); this.modal = null; this.success = 'Invite sent.'; await this.loadEmployeesRoles(); } catch (e) { this.error = e.message; } this.busy = false; },
+    async createRole() {
+      this.busy = true;
+      try {
+        let permissions = {};
+        if (this.form.permissionsJson) { try { permissions = JSON.parse(this.form.permissionsJson); } catch (e) { throw new Error('Permissions must be valid JSON.'); } }
+        await api('POST', '/api/roles', { name: this.form.name, permissions });
+        this.modal = null; this.success = 'Role created.'; await this.loadEmployeesRoles();
+      } catch (e) { this.error = e.message; }
+      this.busy = false;
+    },
+    async createOwner() { this.busy = true; try { await api('POST', '/api/owners', this.form); this.modal = null; this.success = 'Owner added.'; await this.loadOwners(); } catch (e) { this.error = e.message; } this.busy = false; },
+    async viewStatement(o) { try { this.statement = await api('GET', '/api/owners/' + o.id + '/statement'); this.modal = 'ownerStatement'; } catch (e) { this.error = e.message; } },
+
+    async paySubscription() { this.busy = true; try { const r = await api('POST', '/api/subscription/pay/init'); location.href = r.authorizationUrl; } catch (e) { this.error = e.message; this.busy = false; } },
+    async toggleAutoDisbursement() { try { await api('POST', '/api/subscription/auto-disbursement', { enabled: this.autoDisbursement }); this.success = 'Updated.'; } catch (e) { this.error = e.message; } },
+
+    async createTicket() { this.busy = true; try { await api('POST', '/api/support-tickets', this.form); this.modal = null; this.success = 'Ticket submitted.'; await this.loadSupport(); } catch (e) { this.error = e.message; } this.busy = false; },
+    async saveCompany() { this.busy = true; try { await api('PUT', '/api/company/update', this.companyForm); this.success = 'Saved.'; } catch (e) { this.error = e.message; } this.busy = false; },
+
+    // ---------- admin actions ----------
+    async registerCompanyAdmin() { this.busy = true; try { await api('POST', '/api/admin/companies/create', this.form); this.modal = null; this.success = 'Company registered.'; await this.loadAdminCompanies(); } catch (e) { this.error = e.message; } this.busy = false; },
+    async verifyCompany(c) { try { await api('POST', '/api/admin/companies/' + c.id + '/verify', {}); this.success = 'Verified.'; await this.loadAdminCompanies(); } catch (e) { this.error = e.message; } },
+    async toggleSuspend(c) { try { await api('POST', '/api/admin/companies/' + c.id + '/suspend', { suspend: c.status !== 'suspended' }); await this.loadAdminCompanies(); } catch (e) { this.error = e.message; } },
+    async generateLicence(c) { try { await api('POST', '/api/admin/licences/generate', { companyId: c.id }); this.success = 'Licence generated.'; await this.loadAdminCompanies(); } catch (e) { this.error = e.message; } },
+    async saveSetting(s) { try { await api('PUT', '/api/admin/pricing', { settingKey: s.key, value: isNaN(s.value) ? s.value : Number(s.value) }); this.success = 'Saved.'; } catch (e) { this.error = e.message; } },
+    async saveIntegration(row) {
+      try {
+        await api('PUT', '/api/admin/integrations', {
+          id: row.id, enabled: row.enabled, is_default: row.is_default, mode: row.mode,
+          base_url: row.base_url, api_key: row.api_key, secret_key: row.secret_key, webhook_url: row.webhook_url, callback_url: row.callback_url,
+        });
+        this.success = 'Saved ' + row.display_name + '.';
+        await this.loadAdminIntegrations();
+      } catch (e) { this.error = e.message; }
+    },
+    async replyTicket(t, resolve) {
+      try { await api('POST', '/api/support-tickets/' + t.id + '/reply', { message: this.ticketReplies[t.id] || '(no message)', resolve }); this.ticketReplies[t.id] = ''; this.success = 'Replied.'; await this.loadAdminTickets(); }
+      catch (e) { this.error = e.message; }
+    },
+    async createAnnouncementAdmin() { this.busy = true; try { await api('POST', '/api/admin/announcements/create', this.announceForm); this.success = 'Published.'; this.announceForm = { title: '', body: '', audience: 'all' }; } catch (e) { this.error = e.message; } this.busy = false; },
+  };
+}
+</script>
+</body>
+</html>
